@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 
 const events = new Schema(
   {
+    gates: [{ name: { type: String, required: true }, key: { type: String, required: true } }],
     state: { type: String, enum: ['draft', 'published', 'cancelled'], default: 'published' },
     visibility: { type: String, enum: ['public', 'private'], default: 'public' },
     invitations: { type: [String], default: [] },
@@ -29,11 +30,15 @@ const memberships = new Schema(
   {
     event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    gateId: { type: String, default: 'main' },
+    client: { type: Schema.Types.ObjectId, ref: 'Session' },
+    boundUntil: Date,
     role: { type: String, required: true, enum: ['volunteer'], default: 'volunteer' },
   },
   { timestamps: true, versionKey: false },
 );
 memberships.index({ event: 1, user: 1 }, { unique: true });
 
+memberships.index({ user: 1 });
 export const Event = model('Event', events);
 export const Membership = model('Membership', memberships);

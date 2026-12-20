@@ -14,6 +14,7 @@ export const decisions = [
 const scans = new Schema(
   {
     event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+    gateId: { type: String, default: 'main' },
     scanId: { type: String, required: true },
     ticketId: { type: String, required: true },
     operator: { type: Schema.Types.ObjectId, ref: 'User', required: true },

@@ -28,7 +28,7 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
   const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   app.use(express.static(web, { fallthrough: true }));
   app.get(
-    /^\/(forgot|verify|reset|events|login|signup|tickets|organise)(\/.*)?$/,
+    /^\/(forgot|verify|reset|events|login|signup|tickets|scanner|organise)(\/.*)?$/,
     (_req, res, next) =>
       res.sendFile(web + 'index.html', (err) => {
         if (err) next(new HttpError(404, 'NOT_FOUND'));

@@ -3,11 +3,13 @@ import { z } from 'zod';
 import { isDuplicateKey } from '../../config/database.js';
 import { HttpError } from '../../http/errors.js';
 import type { Actor } from '../auth/service.js';
-import { requireScanner, timestamp } from '../events/service.js';
+import { gateId, requireScanner } from '../events/gates.js';
+import { timestamp } from '../events/service.js';
 import { Ticket } from '../registrations/models.js';
 import { Scan, type decisions } from './models.js';
 
 export const scanInput = z.strictObject({
+  gateId: gateId.default('main'),
   scanId: z.uuidv4().toLowerCase(),
   ticketId: z.uuidv4().toLowerCase(),
   capturedAt: timestamp,
@@ -52,11 +54,12 @@ export async function scan(event: Types.ObjectId, actor: Actor, input: ScanInput
   const receivedAt = new Date();
   const { scanId, ticketId, capturedAt } = input;
   async function processObservation(session: ClientSession) {
-    await requireScanner(actor, event, session);
+    await requireScanner(actor, event, input.gateId, session);
     const saved = await Scan.findOne({ event, scanId }).session(session).lean();
     if (saved) {
       if (
         !saved.operator.equals(actor.userId) ||
+        (saved.gateId ?? 'main') !== input.gateId ||
         saved.ticketId !== ticketId ||
         +saved.capturedAt !== +capturedAt
       ) {
@@ -69,6 +72,7 @@ export async function scan(event: Types.ObjectId, actor: Actor, input: ScanInput
       event,
       scanId,
       ticketId,
+      gateId: input.gateId,
       operator: actor.userId,
       client: actor.sessionId,
       capturedAt,

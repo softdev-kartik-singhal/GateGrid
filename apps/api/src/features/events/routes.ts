@@ -1,3 +1,4 @@
+import { scannerEvents, manage, team, command } from './gates.js';
 import { catalogue, details, filters, tickets } from './catalog.js';
 import { Router } from 'express';
 import { Types } from 'mongoose';
@@ -25,6 +26,21 @@ eventRoutes.get('/owned', async (req, res) => {
 });
 eventRoutes.get('/tickets', async (req, res) => {
   res.json({ data: await tickets((await currentActor(req)).userId) });
+});
+eventRoutes.get('/scanner', async (req, res) => {
+  res.json({ data: await scannerEvents(await currentActor(req)) });
+});
+eventRoutes.get('/:event/team', async (req, res) => {
+  res.json({ data: await team(await currentActor(req), objectId.parse(req.params.event)) });
+});
+eventRoutes.post('/:event/team', async (req, res) => {
+  res.json({
+    data: await manage(
+      await currentActor(req),
+      objectId.parse(req.params.event),
+      command.parse(req.body),
+    ),
+  });
 });
 eventRoutes.get('/:event', async (req, res) => {
   const user = await currentActor(req).catch((error) => {

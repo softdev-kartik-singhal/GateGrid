@@ -112,22 +112,6 @@ export async function addVolunteer(actor: Actor, eventId: Types.ObjectId, user: 
   return { userId: user, role: 'volunteer' };
 }
 
-export async function requireScanner(
-  actor: Actor,
-  eventId: Types.ObjectId,
-  session: ClientSession,
-) {
-  const event = await Event.findById(eventId).select('owner').session(session).lean();
-  if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND');
-  if (event.owner.equals(actor.userId)) return;
-  const assigned = await Membership.exists({
-    event: eventId,
-    user: actor.userId,
-    role: 'volunteer',
-  }).session(session);
-  if (!assigned) throw new HttpError(403, 'SCANNER_NOT_ASSIGNED');
-}
-
 export async function summary(actor: Actor, eventId: Types.ObjectId) {
   return mongoose.connection.transaction(
     async (session) => {
