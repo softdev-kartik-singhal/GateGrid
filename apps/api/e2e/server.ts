@@ -1,3 +1,4 @@
+import { attachLive } from '../src/features/operations/live.js';
 import { test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -13,6 +14,7 @@ export function browserFixture() {
   const db = 'gategrid_test_' + randomUUID().replaceAll('-', '');
   const password = randomUUID();
   const server = createServer();
+  let live: ReturnType<typeof attachLive>;
   let base: string;
   let mail = '';
 
@@ -24,17 +26,20 @@ export function browserFixture() {
     );
     await seedSample(password);
     await seedCalendar();
-    server.on(
-      'request',
-      createApp(readEnv({ NODE_ENV: 'test', APP_ORIGIN: base }), undefined, async (_email, url) => {
+    const app = createApp(
+      readEnv({ NODE_ENV: 'test', APP_ORIGIN: base }),
+      undefined,
+      async (_email, url) => {
         mail = url;
-      }),
+      },
     );
+    server.on('request', app);
+    live = attachLive(server, app, base);
     server.listen(port, '127.0.0.1');
     await once(server, 'listening');
   });
   test.afterAll(async () => {
-    server.close();
+    await live?.close();
     if (mongoose.connection.name === db) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });

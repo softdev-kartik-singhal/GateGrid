@@ -1,3 +1,4 @@
+import { usePresence } from './presence';
 import { SyncPanel, type SyncState } from './SyncPanel';
 import {
   useStorage,
@@ -199,6 +200,7 @@ function Station({
 }) {
   const [gate, select] = useState(event.gates[0]!.id);
 
+  usePresence(event.id, gate, operator, online);
   const [camera, show] = useState(false),
     [id, enter] = useState(''),
     [warning, warn] = useState('');

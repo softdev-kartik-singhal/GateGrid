@@ -18,7 +18,7 @@ class ScannerDB extends Dexie {
   eligible!: Table<{ hash: string }, string>;
   used!: Table<{ eventId: string; ticketId: string; scanId: string }, [string, string]>;
   observations!: Table<RecordEntry, string>;
-  outbox!: Table<{ scanId: string; operator: string }, string>;
+  outbox!: Table<{ scanId: string; operator: string; eventId: string }, string>;
   acknowledgements!: Table<
     {
       scanId: string;
@@ -41,6 +41,17 @@ class ScannerDB extends Dexie {
       outbox: 'scanId,operator',
     });
     this.version(2).stores({ acknowledgements: 'scanId,[operator+at]' });
+    this.version(3)
+      .stores({ outbox: 'scanId,operator,[operator+eventId]' })
+      .upgrade(async (tx) => {
+        const outbox = tx.table('outbox');
+        const pending = await outbox.toArray();
+        for (const row of pending) {
+          const observation = await tx.table('observations').get(row.scanId);
+          if (!observation) throw new Error('Missing queued observation');
+          await outbox.update(row.scanId, { eventId: observation.eventId });
+        }
+      });
   }
 }
 export const db = new ScannerDB();
@@ -144,7 +155,7 @@ export async function observe(roster: Roster, attempt: Attempt) {
       await db.roster.update(active.id, { last: Date.now() });
       await db.used.add({ eventId, ticketId, scanId });
       await db.observations.add({ ...attempt, eventId, operator, rosterId: active.id });
-      await db.outbox.add({ scanId, operator });
+      await db.outbox.add({ scanId, operator, eventId });
       if (!usable(active)) throw new Error('Roster expired');
       return 'provisional' as const;
     },

@@ -1,9 +1,10 @@
+import { Analytics } from './Analytics';
 import { Conflicts } from './Conflicts';
 import { Team } from './Team';
 import { useForm } from 'react-hook-form';
 import { useState, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { Pencil, Plus, Copy, CalendarX2 } from 'lucide-react';
 import { api, categories, cache, date, useMe, type Listing, type EventInfo } from './api';
 
@@ -197,6 +198,11 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
       <p>
         {date(e.opensAt)} · {e.venue}
       </p>
+      {e.state !== 'draft' && (
+        <Link className="textlink" to={'/organise?live=' + e._id}>
+          Live dashboard ↗
+        </Link>
+      )}
       {summary.data ? (
         <b>
           {summary.data.registered} registered · {summary.data.remaining} seats left ·{' '}
@@ -267,16 +273,20 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
 }
 export function Organise() {
   const me = useMe();
+  const [params] = useSearchParams();
+  const requested = params.get('live') ?? '';
+  const live = /^[0-9a-f]{24}$/.test(requested) ? requested : null;
   const [editing, set] = useState<EventInfo | null | false>(false),
     [page, go] = useState(1);
   const events = useQuery({
     queryKey: ['events', 'owned', me.data?.userId, page],
     queryFn: () => api<Listing>('events/owned?page=' + page),
-    enabled: me.data?.role === 'organiser',
+    enabled: me.data?.role === 'organiser' && !live,
   });
   if (me.isLoading) return <p>Loading…</p>;
   if (!me.data) return <Navigate to="/login?next=/organise" replace />;
   if (me.data.role !== 'organiser') return <p>An organiser account is required.</p>;
+  if (live) return <Analytics key={live} id={live} />;
   if (editing !== false) return <Editor event={editing} done={() => set(false)} />;
   return (
     <>

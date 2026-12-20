@@ -71,7 +71,7 @@ test('private draft, publish, verified invitation and cancellation', async ({ pa
   await page.getByLabel('Capacity').fill('14');
   await page.getByText('Publish event').click();
   await expect(row).toContainText('14 seats left');
-  const path = await row.getByRole('link').getAttribute('href');
+  const path = await row.getByRole('link', { name: /Invite Lab/ }).getAttribute('href');
   const guest = await browser.newPage();
   try {
     await guest.goto(fixture.base + path);
