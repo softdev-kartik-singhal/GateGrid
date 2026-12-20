@@ -9,6 +9,7 @@ import { Ticket } from '../registrations/models.js';
 
 export const gateId = z.string().regex(/^(main|[a-f0-9]{24})$/);
 export const command = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('policy'), policy: z.enum(['online_only', 'provisional']) }),
   z.strictObject({ action: z.literal('add'), name: z.string().trim().min(1).max(48) }),
   z.strictObject({
     action: z.literal('assign'),
@@ -31,6 +32,7 @@ export async function team(actor: Actor, event: Types.ObjectId) {
     .populate<{ user: { email: string } | null }>('user', 'email')
     .lean();
   return {
+    policy: info.policy,
     gates: gates(info),
     members: members.map((m) => ({
       id: m._id,
@@ -48,6 +50,10 @@ export async function manage(actor: Actor, event: Types.ObjectId, input: z.infer
     return { removed: true };
   }
   if (info.state === 'cancelled') throw new HttpError(409, 'EVENT_CANCELLED');
+  if (input.action === 'policy') {
+    await Event.updateOne({ _id: event }, { $set: { policy: input.policy } });
+    return { policy: input.policy };
+  }
   if (input.action === 'revoke') {
     const result = await Ticket.updateOne(
       { event, ticketId: input.ticketId, status: 'active' },
@@ -84,7 +90,7 @@ export async function scannerEvents(actor: Actor) {
     closesAt: { $gt: new Date() },
     $or: [{ owner: actor.userId }, { _id: { $in: positions.map((p) => p.event) } }],
   })
-    .select('name gates owner opensAt')
+    .select('name gates owner opensAt policy')
     .sort({ opensAt: 1 })
     .lean();
   return events.map((event) => {
@@ -92,6 +98,7 @@ export async function scannerEvents(actor: Actor) {
     return {
       id: event._id,
       name: event.name,
+      policy: event.policy,
       gates: gates(event).filter(
         (g) => event.owner.equals(actor.userId) || g.id === (allowed?.gateId ?? 'main'),
       ),
@@ -132,4 +139,5 @@ export async function requireScanner(
   }
   member.markModified('client');
   await member.save({ session });
+  return member.boundUntil;
 }

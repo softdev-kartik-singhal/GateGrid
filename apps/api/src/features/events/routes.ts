@@ -1,3 +1,4 @@
+import { roster, rosterInput } from './roster.js';
 import { scannerEvents, manage, team, command } from './gates.js';
 import { catalogue, details, filters, tickets } from './catalog.js';
 import { Router } from 'express';
@@ -29,6 +30,15 @@ eventRoutes.get('/tickets', async (req, res) => {
 });
 eventRoutes.get('/scanner', async (req, res) => {
   res.json({ data: await scannerEvents(await currentActor(req)) });
+});
+eventRoutes.post('/:event/roster', async (req, res) => {
+  res.json({
+    data: await roster(
+      await currentActor(req),
+      objectId.parse(req.params.event),
+      rosterInput.parse(req.body),
+    ),
+  });
 });
 eventRoutes.get('/:event/team', async (req, res) => {
   res.json({ data: await team(await currentActor(req), objectId.parse(req.params.event)) });

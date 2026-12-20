@@ -19,7 +19,12 @@ const events = new Schema(
     remaining: { type: Number, min: 0, validate: Number.isInteger, required: true },
     opensAt: { type: Date, required: true },
     closesAt: { type: Date, required: true },
-    policy: { type: String, enum: ['online_only'], default: 'online_only', required: true },
+    policy: {
+      type: String,
+      enum: ['online_only', 'provisional'],
+      default: 'online_only',
+      required: true,
+    },
   },
   { timestamps: true, versionKey: false },
 );
