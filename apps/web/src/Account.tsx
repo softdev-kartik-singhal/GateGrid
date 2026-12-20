@@ -1,3 +1,4 @@
+import { VerifyPrompt } from './Recovery';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -48,6 +49,11 @@ export function Auth({ signup = false }: { signup?: boolean }) {
         />
       </label>
       <small>Use 15–128 characters.</small>
+      {!signup && (
+        <Link className="textlink" to="/forgot">
+          Forgot password?
+        </Link>
+      )}
       {action.error && <p role="alert">{action.error.message}</p>}
       <button className="btn" disabled={action.isPending}>
         {action.isPending ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
@@ -68,7 +74,7 @@ export function Details() {
   const tickets = useTickets();
   const [key] = useState(() => crypto.randomUUID());
   const detail = useQuery({
-    queryKey: ['events', id],
+    queryKey: ['events', id, user?.userId, user?.verified],
     queryFn: () => api<EventInfo>('events/' + id),
   });
   const navigate = useNavigate();
@@ -81,7 +87,25 @@ export function Details() {
     onSettled: () => cache.invalidateQueries({ queryKey: ['events'] }),
   });
   const e = detail.data;
-  if (!e) return <p>{detail.error?.message ?? 'Loading event…'}</p>;
+  if (!e)
+    return (
+      <section className="panel stack">
+        {detail.error ? (
+          <>
+            <p>Event unavailable. Private events require a verified invitation.</p>
+            {!user ? (
+              <Link className="textlink" to={'/login?next=/events/' + id}>
+                Sign in
+              </Link>
+            ) : (
+              !user.verified && <VerifyPrompt />
+            )}
+          </>
+        ) : (
+          <p>Loading event…</p>
+        )}
+      </section>
+    );
   const booked = tickets.data?.some((t) => t.event._id === id);
   const closed = new Date(e.closesAt) <= new Date();
   return (
@@ -104,7 +128,11 @@ export function Details() {
           <p>
             Registration closes {date(e.closesAt)} at {time(e.closesAt)} · {e.remaining} seats left
           </p>
-          {booked ? (
+          {e.state === 'cancelled' ? (
+            <b role="status">Event cancelled</b>
+          ) : e.state === 'draft' ? (
+            <b>Draft</b>
+          ) : booked ? (
             <Link className="btn" to="/tickets">
               View my ticket
             </Link>
@@ -138,6 +166,7 @@ export function Tickets() {
   return (
     <>
       <h2>My tickets</h2>
+      {!me.data.verified && <VerifyPrompt />}
       {tickets.isLoading && <p>Loading tickets…</p>}
       {tickets.error && <p role="alert">{tickets.error.message}</p>}
       {tickets.data?.length === 0 && (
@@ -151,6 +180,7 @@ export function Tickets() {
       {tickets.data?.map(({ event: e, ticketId, status, validUntil }) => (
         <article key={ticketId} className="panel stack">
           <small>
+            {e.state === 'cancelled' ? 'Event cancelled · ' : ''}
             {status === 'active' && new Date(validUntil) <= new Date()
               ? 'Expired'
               : status.replace('_', ' ')}{' '}

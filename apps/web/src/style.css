@@ -543,3 +543,57 @@ select {
     mask-image: linear-gradient(90deg, transparent, black);
   }
 }
+.verification,
+.actions,
+.actions button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.verification {
+  background: var(--paper);
+  padding: 18px;
+  border: 1px solid var(--line);
+  margin: 18px 0;
+  border-radius: 12px;
+  justify-content: space-between;
+}
+.actions button {
+  font-weight: 580;
+  font-size: 14px;
+  gap: 7px;
+  padding: 10px 14px;
+}
+.actions svg {
+  width: 16px;
+  height: 16px;
+}
+.secondary,
+.danger {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.danger {
+  color: #ba273a;
+  margin-left: auto;
+}
+.dark .danger {
+  color: #ffa5b1;
+}
+dialog.panel {
+  margin: auto;
+  width: min(440px, 94%);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #070c2199;
+}
+.actions {
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .danger {
+    margin-left: 0;
+  }
+}

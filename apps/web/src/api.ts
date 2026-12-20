@@ -13,12 +13,22 @@ export type EventInfo = {
   remaining: number;
   capacity: number;
   sample: boolean;
+  state?: 'draft' | 'published' | 'cancelled';
+  visibility?: 'private' | 'public';
+  invitations?: string[];
+  revision?: number;
 };
 export type Ticket = { event: EventInfo; ticketId: string; status: string; validUntil: string };
-export type User = { role: 'organiser' | 'attendee'; userId: string };
+export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: string };
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {
+  BELOW_BOOKINGS: 'Capacity cannot be lower than the booking count.',
+  STALE_EDIT: 'This event changed. Reload before editing again.',
+  EVENT_CANCELLED: 'This event has been cancelled.',
+  TICKETS_ISSUED: 'Existing tickets require the original dates, visibility and invited addresses.',
+  MAIL_UNAVAILABLE: 'Email delivery is unavailable in this environment.',
+  LINK_INVALID: 'This link has expired or was already used. Request a new link.',
   ACCOUNT_EXISTS: 'This email is registered. Sign in instead.',
   INVALID_CREDENTIALS: 'Check your email and password.',
   UNAUTHENTICATED: 'Please sign in again.',

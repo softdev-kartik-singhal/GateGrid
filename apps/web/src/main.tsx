@@ -16,6 +16,7 @@ import './style.css';
 import { api, cache, useMe } from './api';
 import { Auth, Tickets, Details } from './Account';
 import { Organise } from './Organise';
+import { Recovery } from './Recovery';
 import { Discover } from './Discover';
 
 function App() {
@@ -87,6 +88,9 @@ function App() {
           <p role="alert">Could not verify your session. Refresh to retry.</p>
         )}
         <Routes>
+          {(['forgot', 'reset', 'verify'] as const).map((mode) => (
+            <Route key={mode} path={'/' + mode} element={<Recovery key={mode} mode={mode} />} />
+          ))}
           <Route path="/" element={<Discover />} />
           <Route path="/events/:id" element={<Details key={location.pathname} />} />
           <Route path="/login" element={<Auth />} />
