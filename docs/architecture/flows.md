@@ -6,7 +6,7 @@ Solid links are the online prototype. Dashed links are planned.
 
 ```mermaid
 flowchart LR
-  Client[HTTP clients] --> API[Express v1]
+  Client[React browser portal and HTTP clients] --> API[Express v1]
   API --> Auth[Sessions and permissions]
   API --> Reg[Event registration]
   API --> Admit[Online admission]
@@ -166,7 +166,7 @@ Commit order establishes the database winner. It cannot establish who walked in 
 ```mermaid
 flowchart TB
   subgraph Local
-    Host[Node on loopback 4100] --> Native[Native replica OR Docker published on loopback 27018]
+    Host[Express API and Vite build on loopback 4100] --> Native[Native replica OR Docker published on loopback 27018]
   end
   subgraph Future
     Browser[Phone or laptop] --> TLS[HTTPS same-origin reverse proxy]

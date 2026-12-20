@@ -1,6 +1,6 @@
 # GateGrid contributor guide
 
-Read this file and PROGRESS.md before modifying code in each session. Review ROADMAP.md and the relevant decision records. Work in the current requested phase. Kartik requested a review stop after Phase 1.
+Read this file and PROGRESS.md before modifying code in each session. Review ROADMAP.md and the relevant decision records. Work in the current requested phase. Kartik resumed development after the Phase 1 review. The Phase 2 web portal lives in apps/web. Express serves its Vite build on the API origin. Run npm run e2e with Chrome and the local replica after npm run check.
 
 - Use strict TypeScript, npm workspaces, feature modules in apps/api/src/features and versioned /api/v1 routes. Keep transport thin, validate external input with strict Zod schemas, put rules in services and constraints in MongoDB. Register models before creating indexes.
 - Use the local replica set for transaction tests. Never rely on a process mutex for correctness. Reserve capacity with a conditional update, couple dependent writes with one transaction, avoid parallel queries inside a session and keep retryable callbacks free of external side effects.

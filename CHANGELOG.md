@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 2 · Online event portal
+
+- Added the responsive React portal, local themes, discovery, signup, login, ticket history and an organiser publication dashboard.
+- Added event summaries for the public catalogue, scoped account data, seven fictional event samples and browser tests in CI.
+
 ### Phase 1 · Online ticketing
 
 - Added scrypt password storage, revocable cookie sessions, event ownership and volunteer-scoped scanning.

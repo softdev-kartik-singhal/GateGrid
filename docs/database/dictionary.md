@@ -16,6 +16,10 @@ All documents have a generated ObjectId `_id` with a unique index. All listed fi
 
 Session TTL is the only automatic retention rule. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
 
+## Phase 2 additions
+
+Events also store category and venue strings, description text and a boolean sample marker. API creation accepts Technology, Music, Design, Workshops, Sports or Community. The venue is limited to 160 characters and the description to 2,000. The server controls the sample marker. The (opensAt, _id) index supports stable chronological ordering. An attendee index on registrations supports the private ticket list. Event retention applies to new metadata.
+
 ## Why these boundaries
 
 Embed bounded data that is always claimed together, including remaining capacity in an event and canonical scan ID in a ticket. Reference independently growing sets such as memberships, registrations and observations. Embedding every scan would make an event document grow with the queue and serialize unrelated ticket writes. Tickets reference their attendee through registration. A presented ID can be invalid, so scans store the attempted UUID even without a ticket match.

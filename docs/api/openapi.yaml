@@ -69,7 +69,56 @@ paths:
       responses:
         '204': { description: Cookie cleared }
         default: { $ref: '#/components/responses/Failure' }
+  /auth/me:
+    get:
+      operationId: currentUser
+      summary: Restore signed-in user ID and role
+      responses:
+        '200': { $ref: '#/components/responses/Profile' }
+        '401': { $ref: '#/components/responses/Failure' }
+  /events/owned:
+    get:
+      operationId: ownedEvents
+      summary: List events owned by the current user
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: Chronological owner listings with items and more }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/tickets:
+    get:
+      operationId: myTickets
+      summary: Retrieve the current account's tickets with public event details
+      responses:
+        '200': { description: Ticket IDs, event data, statuses and expiration dates }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}:
+    get:
+      operationId: eventDetails
+      summary: Read public event fields by identifier
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+      responses:
+        '200': { description: Event details without the owner or creation key }
+        default: { $ref: '#/components/responses/Failure' }
   /events:
+    get:
+      operationId: discoverEvents
+      summary: List events that have not ended
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - {
+            name: category,
+            in: query,
+            schema:
+              { type: string, enum: [Technology, Music, Design, Workshops, Sports, Community] },
+          }
+      responses:
+        '200': { description: Up to 12 chronological items and a more flag }
+        default: { $ref: '#/components/responses/Failure' }
     post:
       operationId: createEvent
       summary: Create a public online-only event as an organiser
@@ -86,6 +135,10 @@ paths:
               required: [name, capacity, opensAt, closesAt]
               properties:
                 name: { type: string, minLength: 1, maxLength: 120 }
+                category:
+                  { type: string, enum: [Technology, Music, Design, Workshops, Sports, Community] }
+                description: { type: string, maxLength: 2000 }
+                venue: { type: string, maxLength: 160 }
                 capacity: { type: integer, minimum: 1, maximum: 1000000 }
                 opensAt: { type: string, format: date-time }
                 closesAt: { type: string, format: date-time }
@@ -230,6 +283,8 @@ components:
     Id: { type: string, pattern: '^[0-9a-fA-F]{24}$' }
     Uuid: { type: string, format: uuid, description: UUID version 4 }
   parameters:
+    Page:
+      { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
     Write:
       {
         in: header,

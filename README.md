@@ -6,7 +6,24 @@ A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Current release — online API, Phases 0 and 1.** The scanner PWA, offline operation and React interface are on the [roadmap](ROADMAP.md). There is no frontend to open yet. Use synthetic data for local rehearsals.
+**Phase 2 · Online event portal.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+
+![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
+
+[Mobile preview](docs/screenshots/mobile.png) · [Browser flow and interview guide](docs/interviews/phase-2.md) · [Roadmap](ROADMAP.md)
+
+## Start the web application
+
+With Node 22.18+ in the 22.x line or Node 24 and Docker Desktop running, use the repository root.
+
+```sh
+npm ci --cache .local/npm-cache
+docker compose up -d --wait mongo
+npm run build
+npm run dev
+```
+
+Open [GateGrid on 127.0.0.1](http://127.0.0.1:4100/). Use this exact origin for browser writes. To populate a fresh database, follow the optional seed instructions below. For frontend changes run `npm run web:watch` in a second terminal and refresh the browser. Run `npm run e2e` after a build with Google Chrome installed and the replica running on 27018. It starts an isolated API with a temporary database.
 
 ## Reproduce the race on macOS
 
@@ -56,10 +73,11 @@ In another terminal, start the API after the primary is ready. The defaults work
 cp -n .env.example .env
 # After setting SEED_ORGANISER_PASSWORD in .env
 npm run seed
+npm run build
 npm run dev
 ```
 
-The seed creates `organiser@gategrid.example`, a fictional Gwalior Campus Tech Day lasting 24 hours and two registered attendees. Reruns reuse the open sample and verify the original password. The seed refuses to promote existing accounts and only runs with the default development database. You can omit seeding entirely for the automated demo.
+The seed creates `organiser@gategrid.example`, a fictional Gwalior Tech Summit lasting 24 hours, two registered attendees and six additional fictional listings. Reruns reuse the open sample and verify the original password. The seed refuses to promote existing accounts and only runs with the default development database. You can omit seeding entirely for the automated demo.
 
 ```sh
 curl -i http://127.0.0.1:4100/api/v1/health/live

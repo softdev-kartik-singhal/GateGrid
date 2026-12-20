@@ -1,6 +1,12 @@
 # GateGrid progress
 
-**Status — Phases 0 and 1 verified. Paused for Kartik's review.** No Phase 2 work has begun.
+**Phase 2 · The online portal is running.** See [the README](README.md) for setup.
+
+- React, Vite, Tailwind, React Router, TanStack Query, React Hook Form, Lucide and locally served Inter power the responsive event catalogue, filters, sign-in and signup, event details, attendee ticket list and organiser publication and count views. Theme preference is local. Sessions remain HttpOnly.
+- Express serves the built web app, including deep links. Public listings expose allowlisted fields. Authenticated lookups derive ownership and ticket scope from the session. The demo seed creates seven fictional events.
+- Verification passed formatting, linting, strict types, build, all 16 Vitest tests and both Playwright journeys. Chrome tested 390px mobile signup and ticket persistence, logout, organiser publication, attendance counts and dark theme persistence. Screenshots cover 390px and 1280px widths. These are emulated viewports.
+- Fixed the Inter CSS import, used visible page readiness in Chrome, and disambiguated a Playwright link from an identical heading. See [Phase 2 notes](docs/interviews/phase-2.md).
+- Remaining Phase 2 work includes email verification and recovery, editing, cancellation, drafts and private visibility. No offline access or QR scanner is available. Search uses bounded literal patterns and offset pagination. Measure larger datasets before scaling. Next implement lifecycle transitions with ownership checks and tests before Phase 3.
 
 The initial workspace was empty. The supplied source was the complete nine-page GateGrid Guide PDF and Kartik's detailed implementation brief. The numbered roadmap follows the brief. No Markdown guide was supplied. All rehearsal data is synthetic.
 
@@ -48,8 +54,6 @@ The default npm cache contained root-owned entries. Used a project-local cache. 
 
 A later rerun under high machine load timed out while five separate native MongoDB processes were starting. The test harness now shares a single temporary replica set across separate per-suite databases and limits Vitest to two workers. The 50 concurrent HTTP clients remain unchanged. All 15 tests passed after the change.
 
-## Limits and review stop
+## Phase 1 historical limits
 
 These are synthetic HTTP clients on a local server. No two-phone, browser, offline, load, failover or real-entry claim has been validated. The server recognises revoked and cancelled tickets using test fixtures. No management endpoints change those states yet. Review account ownership and recovery, retention, shared IP limits, hot event contention, device provisioning and a manual fallback before release.
-
-Next, after review, begin Phase 2 with a React/Vite browser shell, same-origin API proxy, accessible sign-in and an event view using actual server data. Add tests for the first browser journey. Continue incremental commits to the authorised repository.
