@@ -17,6 +17,6 @@ jobs:
       - run: npm run check
         env:
           GATEGRID_TEST_COMPOSE: '1'
-      - run: npm run e2e
+      - run: npm run e2e -- --reporter=list,github
       - if: always()
         run: docker compose down
