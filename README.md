@@ -25,6 +25,15 @@ npm run dev
 
 Open [GateGrid on 127.0.0.1](http://127.0.0.1:4100/). Use this exact origin for browser writes. To populate a fresh database, follow the optional seed instructions below. For frontend changes run `npm run web:watch` in a second terminal and refresh the browser. Run `npm run e2e` after a build with Google Chrome installed and the replica running on 27018. It starts an isolated API with a temporary database.
 
+## Rehearse private events and recovery
+
+1. Sign in as the seeded organiser. Open **Organise → Create event**, select Private and enter up to 50 comma-separated test addresses. Save a full draft or publish immediately. Edit a draft to publish it. Use **Copy link** and give that URL to your test attendee manually.
+2. In a separate browser profile sign up with an invited address. Select **My tickets → Send verification link**. Open the newest message for that address under `.local/mail/` in the project root. Paste the entire link in the same signed-in browser, confirm, then reopen the invitation and reserve.
+3. Edit capacity from Organise. Once anyone books, dates and visibility stay fixed and invitations can only be added. Cancellation is permanent. It closes registration and invalidates unused tickets while preserving the attendance history.
+4. For recovery choose **Sign in → Forgot password?** and use the most recent reset message. Resetting signs out existing sessions. If you change the seeded organiser password, update the ignored local seed value to match before reseeding.
+
+Links expire after 15 minutes. Development writes private test messages to disk. Anyone with access to the mailbox can use a reset link. Keep it local and remove old messages when finished. No real email is sent. The production mail provider remains unconfigured.
+
 ## Reproduce the race on macOS
 
 Use Node.js 22.18+ within 22.x or Node.js 24.x, npm, and either MongoDB 8 with `mongod` on PATH or Docker Compose. Run commands in the repository root. A separate MongoDB installation is unnecessary with Compose.
@@ -125,4 +134,4 @@ The check runs Prettier, ESLint, strict TypeScript, build and Vitest/Supertest. 
 
 ## Boundaries
 
-This prototype assumes public registration until check-in closes, one general ticket per account and no re-entry. Account verification, recovery, organiser onboarding, gate and device binding, cancellation and revocation endpoints, QR rendering, offline sync, dashboards and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.
+This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, gate and device binding, individual ticket revocation, QR rendering, offline sync, live analytics and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.

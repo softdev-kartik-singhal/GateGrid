@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added drafts, verified invitation lists, owner edits, stale-write rejection and cancellation with preserved attendance.
+- Added short-lived verification and password reset links, a local mailbox, session invalidation and two Chrome journeys.
+
 ### Phase 2 · Online event portal
 
 - Added the responsive React portal, local themes, discovery, signup, login, ticket history and an organiser publication dashboard.

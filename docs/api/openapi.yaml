@@ -69,6 +69,110 @@ paths:
       responses:
         '204': { description: Cookie cleared }
         default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/change:
+    post:
+      operationId: changeEvent
+      summary: Owner edits or cancels at the current revision
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, revision]
+              properties:
+                action: { type: string, enum: [save, cancel] }
+                revision: { type: integer, minimum: 0 }
+                event:
+                  {
+                    type: object,
+                    description: Required on save. Use the event creation fields. Omit on cancel.,
+                  }
+            example: { action: cancel, revision: 1 }
+      responses:
+        '200': { description: Resulting event state }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/forgot:
+    post:
+      operationId: forgot
+      summary: Request a local password reset message
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202': { description: Success }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/verification:
+    post:
+      operationId: verification
+      summary: Request verification for the signed-in account
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+            example: {}
+      responses:
+        '202': { description: Success }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/verify:
+    post:
+      operationId: verify
+      summary: Verify the signed-in account
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 43, maxLength: 43 }
+      responses:
+        '204': { description: Success }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/reset:
+    post:
+      operationId: reset
+      summary: Replace password and revoke sessions
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token: { type: string, minLength: 43, maxLength: 43 }
+                password: { type: string, minLength: 15, maxLength: 128, writeOnly: true }
+      responses:
+        '204': { description: Success }
+        default: { $ref: '#/components/responses/Failure' }
   /auth/me:
     get:
       operationId: currentUser
@@ -139,6 +243,9 @@ paths:
                   { type: string, enum: [Technology, Music, Design, Workshops, Sports, Community] }
                 description: { type: string, maxLength: 2000 }
                 venue: { type: string, maxLength: 160 }
+                state: { type: string, enum: [draft, published], default: published }
+                visibility: { type: string, enum: [public, private], default: public }
+                invitations: { type: array, maxItems: 50, items: { type: string, format: email } }
                 capacity: { type: integer, minimum: 1, maximum: 1000000 }
                 opensAt: { type: string, format: date-time }
                 closesAt: { type: string, format: date-time }

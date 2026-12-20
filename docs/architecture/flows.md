@@ -178,3 +178,18 @@ flowchart TB
 ```
 
 Only local development is configured. Production requires secrets management, database authentication, a proxy and trusted origin policy, cross-instance rate limiting, monitoring, backups, recovery testing and explicit publication permission.
+
+## Event lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  [*] --> Published
+  Draft --> Published: owner publishes
+  Draft --> Cancelled: retain privately
+  Published --> Published: revision checked edit
+  Published --> Cancelled: cancel unused tickets
+  Cancelled --> [*]
+```
+
+Private event access requires owner identity or a verified invitation. Drafts are visible only through the owner catalogue. Cancellation retains every booking and observation.

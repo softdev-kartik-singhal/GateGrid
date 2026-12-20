@@ -84,3 +84,9 @@ Symbolic IDs stand in for ObjectIds and UUIDs. Credentials, timestamps unrelated
 ## Deferred collections
 
 Gates and devices need actual assignment and expiry semantics in Phase 3. Add conflict records and optional batch metadata in Phase 5. General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.
+
+### Lifecycle fields
+
+- Events now have state (draft, published, cancelled), visibility (public or private), invitations (up to 50 normalised emails), revision (integer starting at zero) and an optional original creation digest for replay after edits. Only owners see addresses. Invitations follow event retention. Legacy records default to published and public.
+- User verified is a boolean defaulting to false. Optional verify and reset subdocuments contain a SHA-256 digest string and an expiry date. The newest link of each purpose replaces the old one. Consumption clears the field. Expired values no longer match but remain until replaced or cleared. These lookups are currently unindexed and should be measured at scale.
+- Both user and session carry an integer version defaulting to zero. A password reset increments the user version and deletes the user's sessions in the same transaction. An older version fails authentication even if an overlapping login finishes late.

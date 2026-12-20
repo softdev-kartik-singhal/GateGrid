@@ -1,12 +1,14 @@
 # GateGrid progress
 
-**Phase 2 · The online portal is running.** See [the README](README.md) for setup.
+**Phase 2 · Online event management and local account recovery verified.** See [the README](README.md) for setup.
 
 - React, Vite, Tailwind, React Router, TanStack Query, React Hook Form, Lucide and locally served Inter power the responsive event catalogue, filters, sign-in and signup, event details, attendee ticket list and organiser publication and count views. Theme preference is local. Sessions remain HttpOnly.
 - Express serves the built web app, including deep links. Public listings expose allowlisted fields. Authenticated lookups derive ownership and ticket scope from the session. The demo seed creates seven fictional events.
 - Verification passed formatting, linting, strict types, build, all 16 Vitest tests and both Playwright journeys. Chrome tested 390px mobile signup and ticket persistence, logout, organiser publication, attendance counts and dark theme persistence. Screenshots cover 390px and 1280px widths. These are emulated viewports.
 - Fixed the Inter CSS import, used visible page readiness in Chrome, and disambiguated a Playwright link from an identical heading. See [Phase 2 notes](docs/interviews/phase-2.md).
-- Remaining Phase 2 work includes email verification and recovery, editing, cancellation, drafts and private visibility. No offline access or QR scanner is available. Search uses bounded literal patterns and offset pagination. Measure larger datasets before scaling. Next implement lifecycle transitions with ownership checks and tests before Phase 3.
+- Added owner edits with revision checks, full drafts, private invitations, publication and irreversible cancellation with confirmation. Verification and reset links go to a private development mailbox. Production delivery is disabled. No new runtime packages.
+- Current verification passed all 20 Vitest tests across seven files, format, lint, type checks and build. Four Chrome journeys passed including a separate invited browser and account recovery. The mailbox writer was checked in a temporary directory. Playwright captured test links in memory. Fixed ambiguous cancellation selectors and waited for the recovery page before filling its input.
+- Current choices include a 50-address limit, manual link sharing and fixed dates and visibility after a booking. Older events default to public and published. The next milestone is Phase 3 QR tickets and online camera/manual scanning. Offline admission is still unavailable.
 
 The initial workspace was empty. The supplied source was the complete nine-page GateGrid Guide PDF and Kartik's detailed implementation brief. The numbered roadmap follows the brief. No Markdown guide was supplied. All rehearsal data is synthetic.
 
