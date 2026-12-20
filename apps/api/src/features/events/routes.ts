@@ -1,3 +1,4 @@
+import { analytics, csv } from '../operations/report.js';
 import { sync, batchInput, report, review, reviewInput, reviewQuery } from '../scans/sync.js';
 import { roster, rosterInput } from './roster.js';
 import { scannerEvents, manage, team, command } from './gates.js';
@@ -19,6 +20,26 @@ const key = z.uuidv4().toLowerCase();
 const volunteer = z.strictObject({ userId: objectId });
 const empty = z.strictObject({});
 export const eventRoutes = Router();
+eventRoutes.use('/:event', (req, res, next) => {
+  const id = req.params.event;
+  if (req.method !== 'GET' && /^[a-f0-9]{24}$/i.test(id)) {
+    res.once('finish', () => {
+      if (res.statusCode < 300) req.app.locals.notifyEvent?.(id.toLowerCase());
+    });
+  }
+  next();
+});
+eventRoutes.get('/:event/analytics', async (req, res) => {
+  res.json({ data: await analytics(await currentActor(req), objectId.parse(req.params.event)) });
+});
+eventRoutes.get('/:event/analytics.csv', async (req, res) => {
+  const event = objectId.parse(req.params.event);
+  const snapshot = await analytics(await currentActor(req), event);
+  res
+    .attachment('gategrid-' + event + '.csv')
+    .type('text/csv')
+    .send(csv(snapshot));
+});
 eventRoutes.get('/', async (req, res) => {
   res.json({ data: await catalogue(filters.parse(req.query)) });
 });

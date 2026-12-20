@@ -22,14 +22,16 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
     config.NODE_ENV !== 'production' &&
     origin.protocol === 'http:' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
+  const websocketOrigin = (origin.protocol === 'https:' ? 'wss://' : 'ws://') + origin.host;
   app.use(
-    helmet(
-      localHttp
-        ? {
-            contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': null } },
-          }
-        : {},
-    ),
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'connect-src': ["'self'", websocketOrigin],
+          ...(localHttp ? { 'upgrade-insecure-requests': null } : {}),
+        },
+      },
+    }),
   );
   app.use((req, res, next) => {
     const requestId = randomUUID();

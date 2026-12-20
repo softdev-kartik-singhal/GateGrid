@@ -20,7 +20,7 @@ export const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('revoke'), ticketId: z.uuidv4().toLowerCase() }),
 ]);
 
-function gates(event: { gates?: { _id: Types.ObjectId; name: string }[] }) {
+export function gates(event: { gates?: { _id: Types.ObjectId; name: string }[] }) {
   return [
     { id: 'main', name: 'Main entrance' },
     ...(event.gates ?? []).map((g) => ({ id: String(g._id), name: g.name })),

@@ -1,3 +1,4 @@
+import { attachLive } from './features/operations/live.js';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
 import { pino } from 'pino';
@@ -11,6 +12,7 @@ async function start() {
   const app = createApp(config);
   await connectDatabase(config.MONGODB_URI);
   const server = app.listen(config.PORT, '127.0.0.1');
+  const live = attachLive(server, app, config.APP_ORIGIN);
   await once(server, 'listening');
   logger.info({ port: config.PORT }, 'GateGrid API listening on loopback');
   let draining = false;
@@ -19,7 +21,7 @@ async function start() {
     draining = true;
     const deadline = setTimeout(() => process.exit(1), 15000);
     deadline.unref();
-    server.close(async () => {
+    void live.close(async () => {
       try {
         await mongoose.disconnect();
       } catch {
