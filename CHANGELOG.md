@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed a blank page in Safari when local HTTP scripts and styles were upgraded to HTTPS.
+
 ### Phase 5 · Reconciliation
 
 - Added scoped batch uploads, persisted acknowledgements, foreground and connection recovery, retry with jitter and manual sync.

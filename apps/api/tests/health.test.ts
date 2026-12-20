@@ -18,6 +18,20 @@ describe('foundation', () => {
       requestId: res.headers['x-request-id'],
     });
   });
+  it('keeps local HTTP assets on HTTP and preserves HTTPS upgrades elsewhere', async () => {
+    for (const [origin, upgrade] of [
+      ['http://127.0.0.1:4100', false],
+      ['http://localhost:4100', false],
+      ['https://localhost:4100', true],
+      ['http://example.test', true],
+    ] as const) {
+      const app = createApp(readEnv({ NODE_ENV: 'test', APP_ORIGIN: origin }));
+      const response = await request(app).get('/api/v1/health/live').expect(200);
+      const policy = response.headers['content-security-policy'];
+      expect(policy).toContain("script-src 'self'");
+      expect(policy?.includes('upgrade-insecure-requests')).toBe(upgrade);
+    }
+  });
   it('reports a real writable replica set', async () => {
     await request(createApp(config))
       .get('/api/v1/health/ready')

@@ -16,7 +16,21 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
   const app = express();
   const logger = pino({ enabled: config.NODE_ENV !== 'test' });
   app.disable('x-powered-by');
-  app.use(helmet());
+  const origin = new URL(config.APP_ORIGIN);
+  // Safari can upgrade local scripts and styles to HTTPS even on an HTTP-only dev server.
+  const localHttp =
+    config.NODE_ENV !== 'production' &&
+    origin.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
+  app.use(
+    helmet(
+      localHttp
+        ? {
+            contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': null } },
+          }
+        : {},
+    ),
+  );
   app.use((req, res, next) => {
     const requestId = randomUUID();
     res.set({ 'X-Request-Id': requestId, 'Cache-Control': 'no-store' });

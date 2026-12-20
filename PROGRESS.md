@@ -1,5 +1,9 @@
 # GateGrid progress
 
+## Safari compatibility
+
+A temporary macOS WebKit view reproduced the blank page on 127.0.0.1. Both JavaScript and CSS failed. Omitting the CSP upgrade directive for local development HTTP restored seven event cards with no resource errors. Header coverage checks loopback HTTP, local HTTPS and non-loopback HTTP.
+
 ## Phase 5 · Synchronisation and conflict review
 
 - Added operator-scoped uploads in groups of up to 20. Launch, network recovery, foregrounding and manual retry drain the queue. Local acknowledgements and outbox deletions commit together. Owners can inspect open and reviewed conflicts, linked admission IDs, gates and counts.

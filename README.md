@@ -41,6 +41,8 @@ The scanner uses browser connectivity events. A slow or unreachable API while th
 
 ## Start the web application
 
+If Safari displays a blank tab after a server update, reload the page. Preserve site data while scans are pending. GateGrid omits the HTTPS upgrade directive only on non-production HTTP loopback origins. See [Helmet’s Safari guidance](https://helmet.js.org/#content-security-policy).
+
 With Node 22.18+ in the 22.x line or Node 24 and Docker Desktop running, use the repository root.
 
 ```sh
