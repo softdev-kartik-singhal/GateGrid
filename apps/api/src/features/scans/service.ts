@@ -1,3 +1,6 @@
+import { fingerprint } from '../events/roster.js';
+import { Event } from '../events/models.js';
+import { RosterReceipt, Conflict } from './models.js';
 import mongoose, { type Types, type ClientSession } from 'mongoose';
 import { z } from 'zod';
 import { isDuplicateKey } from '../../config/database.js';
@@ -50,7 +53,32 @@ async function claim(
   throw new Error('Inconsistent ticket state');
 }
 
-export async function scan(event: Types.ObjectId, actor: Actor, input: ScanInput) {
+async function verifyRoster(
+  event: Types.ObjectId,
+  actor: Actor,
+  input: ScanInput,
+  rosterId: string,
+  session: ClientSession,
+): Promise<Decision | null> {
+  const receipt = await RosterReceipt.exists({
+    event,
+    rosterId,
+    operator: actor.userId,
+    gateId: input.gateId,
+    issued: { $lte: input.capturedAt },
+    expires: { $gt: input.capturedAt },
+    hashes: fingerprint(rosterId, input.ticketId),
+  }).session(session);
+  if (!receipt) return { decision: 'unverified', canonical: null };
+  const info = await Event.findById(event).select('policy').session(session).lean();
+  return info?.policy === 'provisional' ? null : { decision: 'policy_changed', canonical: null };
+}
+export async function scan(
+  event: Types.ObjectId,
+  actor: Actor,
+  input: ScanInput,
+  rosterId?: string,
+) {
   const receivedAt = new Date();
   const { scanId, ticketId, capturedAt } = input;
   async function processObservation(session: ClientSession) {
@@ -58,6 +86,7 @@ export async function scan(event: Types.ObjectId, actor: Actor, input: ScanInput
     const saved = await Scan.findOne({ event, scanId }).session(session).lean();
     if (saved) {
       if (
+        saved.rosterId !== rosterId ||
         !saved.operator.equals(actor.userId) ||
         (saved.gateId ?? 'main') !== input.gateId ||
         saved.ticketId !== ticketId ||
@@ -67,11 +96,15 @@ export async function scan(event: Types.ObjectId, actor: Actor, input: ScanInput
       }
       return { scanId, decision: saved.decision, canonical: saved.canonical };
     }
-    const result = await claim(event, input, session);
+    const refusal = rosterId ? await verifyRoster(event, actor, input, rosterId, session) : null;
+    const result = refusal ?? (await claim(event, input, session));
+    if (rosterId && result.decision !== 'accepted')
+      await new Conflict({ event, scanId }).save({ session });
     await new Scan({
       event,
       scanId,
       ticketId,
+      rosterId,
       gateId: input.gateId,
       operator: actor.userId,
       client: actor.sessionId,

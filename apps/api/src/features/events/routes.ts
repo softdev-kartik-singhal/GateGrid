@@ -1,3 +1,4 @@
+import { sync, batchInput, report, review, reviewInput, reviewQuery } from '../scans/sync.js';
 import { roster, rosterInput } from './roster.js';
 import { scannerEvents, manage, team, command } from './gates.js';
 import { catalogue, details, filters, tickets } from './catalog.js';
@@ -103,4 +104,32 @@ eventRoutes.post('/:event/scans', async (req, res) => {
   const actor = await currentActor(req);
   const data = await scan(objectId.parse(req.params.event), actor, scanInput.parse(req.body));
   res.json({ data });
+});
+
+eventRoutes.post('/:event/sync', async (req, res) => {
+  res.json({
+    data: await sync(
+      objectId.parse(req.params.event),
+      await currentActor(req),
+      batchInput.parse(req.body),
+    ),
+  });
+});
+eventRoutes.get('/:event/conflicts', async (req, res) => {
+  res.json({
+    data: await report(
+      objectId.parse(req.params.event),
+      await currentActor(req),
+      reviewQuery.parse(req.query).page,
+    ),
+  });
+});
+eventRoutes.post('/:event/conflicts/review', async (req, res) => {
+  res.json({
+    data: await review(
+      objectId.parse(req.params.event),
+      await currentActor(req),
+      reviewInput.parse(req.body).scanId,
+    ),
+  });
 });

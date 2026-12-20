@@ -1,3 +1,4 @@
+import { RosterReceipt } from '../scans/models.js';
 import { createHash, randomUUID } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';
 import { z } from 'zod';
@@ -8,6 +9,11 @@ import { Ticket } from '../registrations/models.js';
 import { Event } from './models.js';
 import { gateId, requireScanner } from './gates.js';
 
+export function fingerprint(id: string, ticketId: string) {
+  return createHash('sha256')
+    .update(id + ':' + ticketId)
+    .digest('hex');
+}
 export const rosterInput = z.strictObject({ gateId });
 const limit = 5000;
 
@@ -45,6 +51,16 @@ export function roster(actor: Actor, event: Types.ObjectId, input: z.infer<typeo
         .lean();
       if (tickets.length > limit) throw new HttpError(409, 'ROSTER_TOO_LARGE');
       const id = randomUUID();
+      const hashes = tickets.map((t) => fingerprint(id, t.ticketId));
+      await new RosterReceipt({
+        rosterId: id,
+        event,
+        operator: actor.userId,
+        gateId: input.gateId,
+        issued,
+        expires,
+        hashes,
+      }).save({ session });
       return {
         id,
         eventId: String(event),
@@ -52,11 +68,7 @@ export function roster(actor: Actor, event: Types.ObjectId, input: z.infer<typeo
         gateId: input.gateId,
         issued,
         expires,
-        hashes: tickets.map((t) =>
-          createHash('sha256')
-            .update(id + ':' + t.ticketId)
-            .digest('hex'),
-        ),
+        hashes,
       };
     },
     { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } },
