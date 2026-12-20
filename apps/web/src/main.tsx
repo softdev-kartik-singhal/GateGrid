@@ -1,3 +1,5 @@
+import { Scanner } from './Scanner';
+import { ScanLine } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import { useState, useEffect } from 'react';
 import {
@@ -61,6 +63,12 @@ function App() {
               <Ticket />
               My tickets
             </NavLink>
+            {me.data && (
+              <NavLink to="/scanner">
+                <ScanLine />
+                Scanner
+              </NavLink>
+            )}
             {me.data?.role === 'organiser' && <NavLink to="/organise">Organise</NavLink>}
           </nav>
           <div className="tools">
@@ -95,6 +103,7 @@ function App() {
           <Route path="/events/:id" element={<Details key={location.pathname} />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/signup" element={<Auth signup />} />
+          <Route path="/scanner" element={<Scanner />} />
           <Route path="/tickets" element={<Tickets />} />
           <Route path="/organise" element={<Organise />} />
           <Route path="*" element={<Link to="/">Return to events</Link>} />

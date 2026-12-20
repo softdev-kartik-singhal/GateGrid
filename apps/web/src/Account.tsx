@@ -1,3 +1,4 @@
+import { Pass } from './Pass';
 import { VerifyPrompt } from './Recovery';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
@@ -9,7 +10,7 @@ import { Poster } from './Art';
 export function Auth({ signup = false }: { signup?: boolean }) {
   const [params] = useSearchParams();
   const next = params.get('next') ?? '';
-  const destination = /^\/(events\/[a-f0-9]{24}|tickets|organise)$/.test(next) ? next : '/';
+  const destination = /^\/(events\/[a-f0-9]{24}|tickets|scanner|organise)$/.test(next) ? next : '/';
   const navigate = useNavigate();
   const { register, handleSubmit } = useForm<{ email: string; password: string }>();
   const action = useMutation({
@@ -177,24 +178,8 @@ export function Tickets() {
           </Link>
         </div>
       )}
-      {tickets.data?.map(({ event: e, ticketId, status, validUntil }) => (
-        <article key={ticketId} className="panel stack">
-          <small>
-            {e.state === 'cancelled' ? 'Event cancelled · ' : ''}
-            {status === 'active' && new Date(validUntil) <= new Date()
-              ? 'Expired'
-              : status.replace('_', ' ')}{' '}
-            · General admission
-          </small>
-          <Link to={'/events/' + e._id}>
-            <h3>{e.name}</h3>
-          </Link>
-          <p>
-            {date(e.opensAt)} · {time(e.opensAt)} · {e.venue}
-          </p>
-          <p>Ticket ID</p>
-          <code>{ticketId}</code>
-        </article>
+      {tickets.data?.map((ticket) => (
+        <Pass key={ticket.ticketId} ticket={ticket} />
       ))}
     </>
   );

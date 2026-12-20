@@ -1,3 +1,4 @@
+import { Team } from './Team';
 import { useForm } from 'react-hook-form';
 import { useState, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -161,6 +162,7 @@ function Editor({ event: e, done }: { event: EventInfo | null; done: () => void 
   );
 }
 function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
+  const [team, openTeam] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [copy, setCopy] = useState('Copy link');
   const summary = useQuery({
@@ -227,6 +229,18 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
             Cancel event
           </button>
         </div>
+      )}
+      {e.state !== 'cancelled' && e.state !== 'draft' && (
+        <>
+          <button
+            className="textlink teamToggle"
+            aria-expanded={team}
+            onClick={() => openTeam(!team)}
+          >
+            Gates & volunteers {team ? '−' : '+'}
+          </button>
+          {team && <Team id={e._id} />}
+        </>
       )}
       <dialog ref={dialog} className="panel" aria-label="Cancel event">
         <div className="stack">

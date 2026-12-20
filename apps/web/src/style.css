@@ -597,3 +597,211 @@ dialog::backdrop {
     margin-left: 0;
   }
 }
+.pass {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  margin: 24px auto;
+  max-width: 920px;
+}
+.passTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(110deg, #0a1a46, #2149d6);
+  color: white;
+  padding: 18px 30px;
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  font-weight: 650;
+}
+.passTitle span {
+  margin-left: auto;
+  border: 1px solid #ffffff55;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-transform: capitalize;
+  letter-spacing: 0;
+}
+.passBody {
+  display: flex;
+  justify-content: space-between;
+}
+.passBody > .stack {
+  padding: 32px;
+  align-content: center;
+  gap: 14px;
+}
+.pass code {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.stub {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 26px;
+  border-left: 2px dashed var(--line);
+}
+.stub canvas {
+  width: 210px !important;
+  height: 210px !important;
+  border: 1px solid #dce2ed;
+  border-radius: 10px;
+}
+.crew {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.crew form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.crew input,
+.crew select {
+  flex: 1 1 180px;
+}
+.teamToggle,
+summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.gateTag {
+  border-radius: 20px;
+  background: var(--bg);
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+}
+.crew summary {
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.crew .danger,
+.scanner .secondary {
+  padding: 12px;
+}
+.scanner {
+  max-width: 600px;
+  margin: auto;
+}
+.scanner button {
+  min-height: 48px;
+  width: 100%;
+}
+.assignments {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+}
+.scanner label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.viewfinder,
+.decision {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+  background: #0b1633;
+  color: white;
+  border-radius: 16px;
+  min-height: 250px;
+  overflow: hidden;
+}
+.viewfinder svg,
+.decision svg {
+  width: 62px;
+  height: 62px;
+}
+.viewfinder video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.viewfinder:has(video)::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border: 2px solid white;
+  border-radius: 16px;
+  box-shadow: 0 0 0 200px #02082066;
+}
+.decision.yes {
+  background: #086441;
+}
+.decision.no {
+  background: #a72038;
+}
+@media (max-width: 1050px) {
+  .bar {
+    gap: 18px;
+  }
+  nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 880px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  .bar nav {
+    width: 100%;
+    order: 3;
+    height: 44px;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .bar nav a {
+    gap: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .passBody {
+    flex-direction: column;
+  }
+  .passBody > .stack {
+    padding: 22px;
+  }
+  .passTitle {
+    padding: 16px;
+    font-size: 10px;
+  }
+  .stub {
+    border-left: none;
+    border-top: 2px dashed var(--line);
+    padding: 20px;
+  }
+  .pass .actions {
+    flex-wrap: wrap;
+  }
+  .pass button {
+    justify-content: center;
+    flex: auto;
+  }
+  .pass .muted svg {
+    flex-shrink: 0;
+  }
+  .assignments {
+    grid-template-columns: 1fr;
+  }
+  .crew form > * {
+    width: 100%;
+  }
+  .bar nav a {
+    font-size: 12px;
+  }
+}

@@ -154,3 +154,118 @@ test('password recovery from a local test message', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'My tickets' })).toBeVisible();
 });
+
+test('a downloaded ticket and a simulated camera use the same opaque ID as manual entry', async ({
+  page,
+  browser,
+}) => {
+  const attendee = await browser.newPage({ viewport: { width: 390, height: 850 } });
+  try {
+    await attendee.goto(base + '/signup');
+    await attendee.getByLabel('Email address').fill('qr@example.test');
+    await attendee.getByLabel('Password').fill(randomUUID());
+    await attendee.getByRole('button', { name: 'Create account' }).click();
+    await expect(attendee.getByRole('heading', { name: 'My tickets' })).toBeVisible();
+    await attendee.getByRole('link', { name: 'Explore', exact: true }).click();
+    await attendee.getByRole('link', { name: /Gwalior Tech Summit/ }).click();
+    await attendee.getByRole('button', { name: 'Reserve free ticket' }).click();
+    await expect(attendee.locator('.stub canvas')).toBeVisible();
+    const ticket = await attendee.locator('code').innerText();
+    await attendee.getByText('Send verification link').click();
+    await expect(attendee.getByRole('status')).toContainText('verification link');
+    await attendee.goto(mail);
+    await attendee.getByText('Confirm email').click();
+    await expect(attendee.getByRole('status')).toContainText('Email verified');
+    await attendee.goto(base + '/tickets');
+    await expect(attendee.locator('.stub canvas')).toBeVisible();
+    if (process.env.GATEGRID_PREVIEWS)
+      await attendee.screenshot({ path: '.local/mobile-pass.png', fullPage: true });
+    const qr = await attendee.evaluate<string>(
+      "document.querySelector('.stub canvas').toDataURL()",
+    );
+    const download = attendee.waitForEvent('download');
+    await attendee.getByRole('button', { name: 'Download PDF' }).click();
+    const { readFile } = await import('node:fs/promises');
+    const { PDFDocument } = await import('pdf-lib');
+    const pdf = await PDFDocument.load(await readFile(await (await download).path()));
+    expect(pdf.getPageCount()).toBe(1);
+    expect(
+      await attendee.evaluate<number>('document.documentElement.scrollWidth'),
+    ).toBeLessThanOrEqual(390);
+    await page.goto(base + '/login');
+    await page.getByLabel('Email address').fill(organiserEmail);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    const row = page.locator('article').filter({ hasText: 'Gwalior Tech Summit' });
+    await row.getByText(/Gates & volunteers/).click();
+    await row.getByLabel('Gate name').fill('East gate');
+    await row.getByRole('button', { name: 'Add gate' }).click();
+    await expect(row.getByText('East gate', { exact: true }).first()).toBeVisible();
+    await row.getByLabel('Volunteer email').fill('qr@example.test');
+    await row.getByLabel('Assigned gate').selectOption({ label: 'East gate' });
+    await row.getByRole('button', { name: 'Assign volunteer' }).click();
+    await expect(row.getByText('qr@example.test')).toBeVisible();
+    await attendee.getByRole('link', { name: 'Scanner' }).click();
+    await expect(
+      attendee.getByRole('combobox', { name: 'Entry gate' }).locator('option'),
+    ).toHaveText(['East gate']);
+    await attendee.context().setOffline(true);
+    await expect(attendee.getByRole('button', { name: 'Start camera' })).toBeDisabled();
+    await attendee.context().setOffline(false);
+    await expect(attendee.getByRole('button', { name: 'Start camera' })).toBeEnabled();
+    if (process.env.GATEGRID_PREVIEWS)
+      await attendee.screenshot({ path: '.local/mobile-scanner.png', fullPage: true });
+    page.once('dialog', (dialog) => dialog.accept());
+    await row.getByRole('button', { name: 'Remove access' }).click();
+    await expect(row.getByText('qr@example.test')).toHaveCount(0);
+    await attendee.reload();
+    await expect(attendee.getByText('No assigned events')).toBeVisible();
+    await row.getByRole('link', { name: 'Open scanner' }).click();
+    await expect(page.getByRole('combobox', { name: 'Entry gate' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Entry gate' }).selectOption({ label: 'East gate' });
+    // Replace the media source only. The app still decodes the QR pixels and calls the real API.
+    await page.evaluate(`(async()=>{
+ const image=new Image();image.src=${JSON.stringify(qr)}; await image.decode()
+ navigator.mediaDevices.getUserMedia=async()=>{
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=492
+ const stream=canvas.captureStream(10)
+ const interval=setInterval(()=>{if(!stream.active)clearInterval(interval);else canvas.getContext('2d').drawImage(image,0,0,492,492)},80)
+ return stream
+ }
+ })()`);
+    let attempts = 0;
+    let initial = '';
+    await page.route('**/scans', async (route) => {
+      const body = route.request().postDataJSON();
+      attempts++;
+      if (attempts === 1) {
+        initial = body.scanId;
+        await route.fetch();
+        await route.abort();
+      } else await route.continue();
+    });
+    await page.getByRole('button', { name: 'Start camera' }).click();
+    await expect(page.getByRole('button', { name: 'Retry same scan' })).toBeVisible({
+      timeout: 10000,
+    });
+    await page.getByRole('button', { name: 'Retry same scan' }).click();
+    await expect(page.getByText('Admission confirmed')).toBeVisible();
+    const { Scan } = await import('../src/features/scans/models.js');
+    const stored = await Scan.findOne({ scanId: initial }).orFail();
+    expect(stored.ticketId === ticket).toBe(true);
+    expect(stored.gateId).not.toBe('main');
+    expect(attempts).toBe(2);
+    await page.getByRole('button', { name: 'Next ticket' }).click();
+    await page.evaluate(
+      "navigator.mediaDevices.getUserMedia=async()=>{throw new Error('No camera')}",
+    );
+    await page.getByRole('button', { name: 'Start camera' }).click();
+    await expect(page.getByText(/Camera unavailable/)).toBeVisible();
+    await page.getByLabel('Manual ticket ID').fill(ticket);
+    await page.getByRole('button', { name: 'Check ticket' }).click();
+    await expect(page.getByText('Already checked in')).toBeVisible();
+    expect(await Scan.countDocuments({ ticketId: ticket })).toBe(2);
+  } finally {
+    await attendee.close();
+  }
+});

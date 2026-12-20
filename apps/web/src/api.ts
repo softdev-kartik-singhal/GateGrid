@@ -23,6 +23,12 @@ export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: 
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {
+  VOLUNTEER_UNAVAILABLE: 'Enter the email of a different, verified GateGrid account.',
+  SCANNER_BOUND: 'A different session is bound. Ask the organiser to reassign you.',
+  SCANNER_NOT_ASSIGNED: 'No scanning access for this gate. Check your assignment.',
+  INVALID_GATE: 'This gate is unavailable.',
+  GATE_EXISTS: 'Use a unique gate name. Each event supports 32 gates.',
+  NO_ACTIVE_TICKET: 'No active ticket with that ID for this event.',
   BELOW_BOOKINGS: 'Capacity cannot be lower than the booking count.',
   STALE_EDIT: 'This event changed. Reload before editing again.',
   EVENT_CANCELLED: 'This event has been cancelled.',
