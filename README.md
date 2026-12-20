@@ -6,11 +6,20 @@ A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Phase 2 · Online event portal.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+**Phase 3 · Online ticket scanning.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
 
 ![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
 
 [Mobile preview](docs/screenshots/mobile.png) · [Browser flow and interview guide](docs/interviews/phase-2.md) · [Roadmap](ROADMAP.md)
+
+## Try online check-in
+
+1. Reserve a seat at an event whose entry window is open. Under **My tickets**, display the QR or download the PDF. Keep both private. Anyone with a copy can present the same ID.
+2. In another browser profile, sign in as the organiser. Under **Organise → Gates & volunteers**, use Main entrance or create a gate and assign a verified volunteer by email.
+3. As the organiser or assigned volunteer, open the [scanner](http://127.0.0.1:4100/scanner), select the event and gate, then start the camera or paste the ticket ID. Only admit on an accepted response. If the connection drops, retry on the same screen.
+4. Start a new scan with the same ticket to see a duplicate. Revoking a different active ticket blocks entry while preserving its seat and registration.
+
+The scanner requires a live API. Camera frames stay in the browser. [Mobile scanner](docs/screenshots/scanner.png) · [Session binding](docs/decisions/0002-scanning.md) · [Interview walkthrough](docs/interviews/phase-3.md)
 
 ## Start the web application
 
@@ -127,6 +136,7 @@ For a compiled run use `npm run build` then `npm start` instead of the watcher. 
 ```sh
 npm run check
 npm test -- --reporter=verbose
+npm run e2e
 docker compose config -q
 ```
 
@@ -134,4 +144,4 @@ The check runs Prettier, ESLint, strict TypeScript, build and Vitest/Supertest. 
 
 ## Boundaries
 
-This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, gate and device binding, individual ticket revocation, QR rendering, offline sync, live analytics and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.
+This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, physical device verification, offline sync, live analytics and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.

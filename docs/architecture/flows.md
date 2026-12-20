@@ -13,7 +13,8 @@ flowchart LR
   Auth --> DB[(MongoDB replica set)]
   Reg --> DB
   Admit --> DB
-  PWA[Future React scanner] -.-> API
+  Scanner[Online camera or manual input] --> API
+  PWA[Future offline scanner] -.-> API
   PWA -.-> Local[(IndexedDB)]
   API -.-> Socket[Future Socket.IO]
   Socket -.-> Staff[Future organiser dashboard]
@@ -93,7 +94,7 @@ stateDiagram-v2
   CheckedIn --> CheckedIn: repeat scan logged
 ```
 
-Expiry is computed from server time, with an inclusive start and exclusive end. The scanner already recognises cancelled and revoked states inserted by tests. Management endpoints are deferred.
+Expiry is computed from server time, with an inclusive start and exclusive end. Owners can cancel events and revoke active tickets. Saved PDF copies remain subject to server checks.
 
 ## 6. Online admission and retry
 
@@ -104,7 +105,7 @@ sequenceDiagram
   participant B as Client B
   A->>S: Ticket T, observation A1
   B->>S: Ticket T, observation B1
-  S->>S: Verify operator for event and look for saved IDs
+  S->>S: Check event, gate and session lease before replay lookup
   S->>S: Claim unused T, insert A1, commit together
   S-->>A: accepted, canonical A1
   S->>S: B1 sees T in use, persist duplicate linked to A1
@@ -113,7 +114,7 @@ sequenceDiagram
   S-->>A: Read original decision without another write
 ```
 
-The session ID identifies an online client. It supplies no proof of physical device identity. At present a scanner requires a live authorised session. Device binding comes before offline access.
+The session ID identifies an online client. It supplies no proof of physical device identity. The first volunteer scan acquires a four-hour session lease inside the transaction. Owners can scan from multiple sessions. See [online scanning](../decisions/0002-scanning.md).
 
 ## 7. Offline check-in · planned
 

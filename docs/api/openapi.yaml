@@ -260,6 +260,80 @@ paths:
         '403': { $ref: '#/components/responses/Failure' }
         '409': { $ref: '#/components/responses/Failure' }
         default: { $ref: '#/components/responses/Failure' }
+  /events/scanner:
+    get:
+      operationId: scannerEvents
+      summary: List unended published events and gates available to the signed-in operator
+      responses:
+        '200':
+          description: Owners see all gates and volunteers see their assigned gate
+          content:
+            application/json:
+              example:
+                data:
+                  - id: '66f000000000000000000001'
+                    name: Campus meeting
+                    gates: [{ id: main, name: Main entrance }]
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/team:
+    parameters:
+      - { $ref: '#/components/parameters/Event' }
+    get:
+      operationId: eventTeam
+      summary: List gates and volunteer assignments as owner
+      responses:
+        '200':
+          description: Members include boundUntil when a session lease has been recorded
+          content:
+            application/json:
+              example:
+                data:
+                  gates: [{ id: main, name: Main entrance }]
+                  members:
+                    - { id: '66f000000000000000000003', email: staff@example.org, gateId: main }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: manageEventTeam
+      summary: Manage gates, verified volunteers or active tickets as owner
+      description: Assigning again resets the volunteer session lease. Revocation preserves the seat.
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [action, name]
+                  additionalProperties: false
+                  properties:
+                    action: { const: add }
+                    name: { type: string, minLength: 1, maxLength: 48 }
+                - type: object
+                  required: [action, email, gateId]
+                  additionalProperties: false
+                  properties:
+                    action: { const: assign }
+                    email: { type: string, format: email }
+                    gateId: { $ref: '#/components/schemas/GateId' }
+                - type: object
+                  required: [action, membership]
+                  additionalProperties: false
+                  properties:
+                    action: { const: remove }
+                    membership: { type: string, pattern: '^[0-9a-f]{24}$' }
+                - type: object
+                  required: [action, ticketId]
+                  additionalProperties: false
+                  properties:
+                    action: { const: revoke }
+                    ticketId: { $ref: '#/components/schemas/Uuid' }
+            example: { action: assign, email: staff@example.org, gateId: main }
+      responses:
+        '200':
+          description: The data object contains added, assigned, removed or revoked set to true
+        default: { $ref: '#/components/responses/Failure' }
   /events/{event}/volunteers:
     put:
       operationId: addVolunteer
@@ -319,6 +393,7 @@ paths:
               additionalProperties: false
               required: [scanId, ticketId, capturedAt]
               properties:
+                gateId: { $ref: '#/components/schemas/GateId', default: main }
                 scanId: { $ref: '#/components/schemas/Uuid' }
                 ticketId: { $ref: '#/components/schemas/Uuid' }
                 capturedAt: { type: string, format: date-time }
@@ -388,6 +463,7 @@ components:
     session: { type: apiKey, in: cookie, name: gategrid.sid }
   schemas:
     Id: { type: string, pattern: '^[0-9a-fA-F]{24}$' }
+    GateId: { type: string, pattern: '^(main|[a-f0-9]{24})$' }
     Uuid: { type: string, format: uuid, description: UUID version 4 }
   parameters:
     Page:

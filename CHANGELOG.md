@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 3 · Online gate operations
+
+- Added QR tickets, browser-generated PDFs, camera and manual scanning with same-request retries.
+- Added event gates, verified volunteer assignment, session leases, removal and active ticket revocation. Older scan requests default to Main entrance.
+
+### Phase 2 · Event management and recovery
+
 - Added drafts, verified invitation lists, owner edits, stale-write rejection and cancellation with preserved attendance.
 - Added short-lived verification and password reset links, a local mailbox, session invalidation and two Chrome journeys.
 

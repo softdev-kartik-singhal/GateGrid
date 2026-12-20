@@ -9,12 +9,16 @@ All documents have a generated ObjectId `_id` with a unique index. All listed fi
 | users · account                  | email string normalized, max 254. passwordHash string with version, salt and derived value, excluded from normal queries. role enum attendee or organiser                                                               | unique email for login. ID for per-request role                                                                                   | Until account closure and agreed anonymisation                                  |
 | sessions · revocable login       | user → users, digest string SHA-256 hex, expiresAt date                                                                                                                                                                 | unique digest for auth, user for revocation, TTL expiresAt with zero offset                                                       | Eight hours, immediate logout deletion. Expiry check precedes TTL cleanup       |
 | events · capacity authority      | owner → users, key UUID string, name 1–120, capacity integer 1–1,000,000, remaining integer 0..capacity by service, opensAt < closesAt dates, policy online_only                                                        | unique (owner,key) for create replay. ID and conditional predicates for reservation                                               | Through event and dispute window                                                |
-| memberships · event access       | event → events, user → users, role volunteer                                                                                                                                                                            | unique (event,user) for assignment and permission                                                                                 | Until assignment ends, revocation UI pending                                    |
+| memberships · event access       | event → events, user → users, role volunteer, gateId string, optional client → sessions and boundUntil date                                                                                                             | unique (event,user) for assignment and permission, user for scanner discovery                                                     | Until removal. Four-hour binding resets on reassignment                         |
 | registrations · booking identity | event → events, attendee → users, key UUID string                                                                                                                                                                       | unique (event,key) for retries and (event,attendee) for one booking                                                               | Keep through retries and ticket dispute window                                  |
 | tickets · entitlement            | event → events, registration → registrations, ticketId UUID string, category general, validFrom and validUntil dates, status active, checked_in, revoked or cancelled, acceptedScanId nullable UUID string → event scan | unique ticketId and unique registration. (event,status) for attendance. Unique (event,acceptedScanId) for string claims only      | Keep through scan reconciliation and disputes                                   |
 | scans · immutable observation    | event → events, scanId and ticketId UUID strings, operator → users, client → sessions as historical ID, capturedAt and receivedAt dates, decision enum, canonical nullable UUID string → same event scan                | unique (event,scanId) for replay. Unique (event,ticketId) filtered to accepted decisions. (event,receivedAt descending) for audit | Retain through dispute and retry horizon. Never purge live idempotency evidence |
 
 Session TTL is the only automatic retention rule. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
+
+## Phase 3 additions
+
+Events embed up to 31 additional gates with ObjectId, display name and lowercase key. Main entrance has the virtual ID `main` on every event. Memberships and scan observations use gateId strings, defaulting to `main`. A membership references a session document ID, never the cookie value. Removing the membership preserves prior observations. Revocation changes an active ticket to revoked without releasing capacity.
 
 ## Phase 2 additions
 
@@ -83,7 +87,7 @@ Symbolic IDs stand in for ObjectIds and UUIDs. Credentials, timestamps unrelated
 
 ## Deferred collections
 
-Gates and devices need actual assignment and expiry semantics in Phase 3. Add conflict records and optional batch metadata in Phase 5. General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.
+Add conflict records and optional batch metadata in Phase 5. General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.
 
 ### Lifecycle fields
 
