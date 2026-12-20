@@ -2,6 +2,7 @@ import { catalogue, details, filters, tickets } from './catalog.js';
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
+import { changeEvent, changeInput } from './lifecycle.js';
 import { currentActor } from '../auth/routes.js';
 import { register } from '../registrations/service.js';
 import { scan, scanInput } from '../scans/service.js';
@@ -26,7 +27,20 @@ eventRoutes.get('/tickets', async (req, res) => {
   res.json({ data: await tickets((await currentActor(req)).userId) });
 });
 eventRoutes.get('/:event', async (req, res) => {
-  res.json({ data: await details(objectId.parse(req.params.event)) });
+  const user = await currentActor(req).catch((error) => {
+    if (error.status !== 401) throw error;
+    return null;
+  });
+  res.json({ data: await details(objectId.parse(req.params.event), user?.userId) });
+});
+eventRoutes.post('/:event/change', async (req, res) => {
+  res.json({
+    data: await changeEvent(
+      await currentActor(req),
+      objectId.parse(req.params.event),
+      changeInput.parse(req.body),
+    ),
+  });
 });
 eventRoutes.post('/', async (req, res) => {
   const result = await createEvent(

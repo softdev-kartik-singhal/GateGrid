@@ -12,6 +12,7 @@ export const credentials = z.strictObject({
 export type Actor = {
   userId: Types.ObjectId;
   role: 'attendee' | 'organiser';
+  verified: boolean;
   sessionId: Types.ObjectId;
 };
 export const sessionMs = 8 * 60 * 60 * 1000;
@@ -48,10 +49,11 @@ export async function signUp({ email, password }: z.infer<typeof credentials>) {
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
-export async function startSession(user: Types.ObjectId) {
+export async function startSession(user: Types.ObjectId, version = 0) {
   const token = randomBytes(32).toString('base64url');
   await Session.create({
     user,
+    version,
     digest: digest(token),
     expiresAt: new Date(Date.now() + sessionMs),
   });
@@ -71,11 +73,16 @@ export async function verifyCredentials({ email, password }: z.infer<typeof cred
   ) {
     throw new HttpError(401, 'INVALID_CREDENTIALS');
   }
-  return { userId: user._id, role: user.role };
+  return {
+    userId: user._id,
+    role: user.role,
+    version: user.version ?? 0,
+    verified: !!user.verified,
+  };
 }
 export async function login(input: z.infer<typeof credentials>) {
-  const profile = await verifyCredentials(input);
-  return { token: await startSession(profile.userId), profile };
+  const { version, ...profile } = await verifyCredentials(input);
+  return { token: await startSession(profile.userId, version), profile };
 }
 export async function authenticate(token: string | undefined): Promise<Actor> {
   const denied = new HttpError(401, 'UNAUTHENTICATED');
@@ -86,9 +93,9 @@ export async function authenticate(token: string | undefined): Promise<Actor> {
     expiresAt: { $gt: new Date() },
   }).lean();
   if (!session) throw denied;
-  const user = await User.findById(session.user).select('role').lean();
-  if (!user) throw denied;
-  return { userId: user._id, role: user.role, sessionId: session._id };
+  const user = await User.findById(session.user).select('role verified version').lean();
+  if (!user || (user.version ?? 0) !== (session.version ?? 0)) throw denied;
+  return { userId: user._id, role: user.role, verified: !!user.verified, sessionId: session._id };
 }
 export async function logout(actor: Actor) {
   await Session.deleteOne({ _id: actor.sessionId });

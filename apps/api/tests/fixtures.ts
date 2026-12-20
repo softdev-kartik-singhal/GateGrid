@@ -1,3 +1,4 @@
+import type { Mailer } from '../src/features/auth/links.js';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -10,9 +11,9 @@ import { hashPassword, startSession } from '../src/features/auth/service.js';
 import { sessionName } from '../src/features/auth/routes.js';
 import { testDatabase } from './database.js';
 
-export function apiFixture() {
+export function apiFixture(mail?: Mailer) {
   testDatabase();
-  const server = createServer(createApp(readEnv({ NODE_ENV: 'test' })));
+  const server = createServer(createApp(readEnv({ NODE_ENV: 'test' }), undefined, mail));
   beforeAll(async () => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');

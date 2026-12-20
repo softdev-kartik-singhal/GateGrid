@@ -1,5 +1,6 @@
 import { Schema, model } from 'mongoose';
 
+const link = new Schema({ digest: String, expires: Date }, { _id: false });
 const users = new Schema(
   {
     email: {
@@ -10,6 +11,10 @@ const users = new Schema(
       maxLength: 254,
       unique: true,
     },
+    reset: { type: link, select: false },
+    verify: { type: link, select: false },
+    version: { type: Number, default: 0 },
+    verified: { type: Boolean, default: false },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['attendee', 'organiser'], required: true, default: 'attendee' },
   },
@@ -19,6 +24,7 @@ const users = new Schema(
 const sessions = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    version: { type: Number, default: 0 },
     digest: { type: String, required: true, unique: true },
     expiresAt: { type: Date, required: true, expires: 0 },
   },

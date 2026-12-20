@@ -1,5 +1,6 @@
 import mongoose, { type Types, type ClientSession } from 'mongoose';
 import { HttpError } from '../../http/errors.js';
+import { access } from '../events/catalog.js';
 import { Event } from '../events/models.js';
 import { Registration, Ticket } from './models.js';
 
@@ -28,12 +29,24 @@ export async function register(event: Types.ObjectId, attendee: Types.ObjectId, 
       // Competing transactions write the same event. The driver retries a write conflict
       // with a fresh snapshot, so the predicate is evaluated against the winning state.
       const reserved = await Event.findOneAndUpdate(
-        { _id: event, remaining: { $gt: 0 }, closesAt: { $gt: new Date() } },
+        {
+          ...(await access(attendee, session)),
+          state: { $nin: ['draft', 'cancelled'] },
+          _id: event,
+          remaining: { $gt: 0 },
+          closesAt: { $gt: new Date() },
+        },
         { $inc: { remaining: -1 } },
         { session, returnDocument: 'after' },
       );
       if (!reserved) {
-        const current = await Event.findById(event).session(session).lean();
+        const current = await Event.findOne({
+          _id: event,
+          state: { $ne: 'draft' },
+          ...(await access(attendee, session)),
+        })
+          .session(session)
+          .lean();
         if (!current) throw new HttpError(404, 'EVENT_NOT_FOUND');
         throw new HttpError(409, current.remaining === 0 ? 'SOLD_OUT' : 'REGISTRATION_CLOSED');
       }

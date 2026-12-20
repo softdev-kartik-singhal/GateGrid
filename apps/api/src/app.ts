@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { localMail, type Mailer } from './features/auth/links.js';
 import { authRoutes } from './features/auth/routes.js';
 import { eventRoutes } from './features/events/routes.js';
 import { randomUUID } from 'node:crypto';
@@ -11,7 +12,7 @@ import { databaseReady } from './config/database.js';
 import { errors, HttpError } from './http/errors.js';
 import { healthRoutes } from './features/health/routes.js';
 
-export function createApp(config: Config, ready = databaseReady) {
+export function createApp(config: Config, ready = databaseReady, mail?: Mailer) {
   const app = express();
   const logger = pino({ enabled: config.NODE_ENV !== 'test' });
   app.disable('x-powered-by');
@@ -26,10 +27,12 @@ export function createApp(config: Config, ready = databaseReady) {
   });
   const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   app.use(express.static(web, { fallthrough: true }));
-  app.get(/^\/(events|login|signup|tickets|organise)(\/.*)?$/, (_req, res, next) =>
-    res.sendFile(web + 'index.html', (err) => {
-      if (err) next(new HttpError(404, 'NOT_FOUND'));
-    }),
+  app.get(
+    /^\/(forgot|verify|reset|events|login|signup|tickets|organise)(\/.*)?$/,
+    (_req, res, next) =>
+      res.sendFile(web + 'index.html', (err) => {
+        if (err) next(new HttpError(404, 'NOT_FOUND'));
+      }),
   );
   app.use('/api/v1/health', healthRoutes(ready));
   app.use(
@@ -54,7 +57,13 @@ export function createApp(config: Config, ready = databaseReady) {
     next();
   });
   app.use(express.json({ limit: '16kb' }));
-  app.use('/api/v1/auth', authRoutes(config.APP_ORIGIN.startsWith('https://')));
+  app.use(
+    '/api/v1/auth',
+    authRoutes(
+      config.APP_ORIGIN,
+      mail ?? (config.NODE_ENV === 'development' ? localMail : undefined),
+    ),
+  );
   app.use('/api/v1/events', eventRoutes);
   app.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND')));
   app.use(errors(logger));

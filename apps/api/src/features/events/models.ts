@@ -2,6 +2,11 @@ import { Schema, model } from 'mongoose';
 
 const events = new Schema(
   {
+    state: { type: String, enum: ['draft', 'published', 'cancelled'], default: 'published' },
+    visibility: { type: String, enum: ['public', 'private'], default: 'public' },
+    invitations: { type: [String], default: [] },
+    revision: { type: Number, default: 0 },
+    original: { type: String },
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     key: { type: String, required: true },
     name: { type: String, trim: true, required: true, maxLength: 120 },

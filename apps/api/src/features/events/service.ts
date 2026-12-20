@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { category } from './catalog.js';
 import { z } from 'zod';
 import mongoose, { type ClientSession, type Types } from 'mongoose';
@@ -13,6 +14,12 @@ export const timestamp = z.iso
   .transform((value) => new Date(value));
 export const eventInput = z
   .strictObject({
+    state: z.enum(['draft', 'published']).optional(),
+    visibility: z.enum(['public', 'private']).optional(),
+    invitations: z
+      .array(z.string().trim().toLowerCase().max(254).pipe(z.email()))
+      .max(50)
+      .optional(),
     name: z.string().trim().min(1).max(120),
     category: category.optional(),
     venue: z.string().trim().min(1).max(160).optional(),
@@ -23,6 +30,24 @@ export const eventInput = z
   })
   .refine((v) => v.opensAt < v.closesAt);
 
+function fingerprint(input: z.infer<typeof eventInput>) {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        input.name,
+        input.capacity,
+        input.venue ?? 'Venue to be announced',
+        input.description ?? '',
+        input.category ?? 'Community',
+        input.opensAt,
+        input.closesAt,
+        input.state ?? 'published',
+        input.visibility ?? 'public',
+        input.invitations ?? [],
+      ]),
+    )
+    .digest('hex');
+}
 type Details = z.infer<typeof eventInput>;
 type Principal = Pick<Actor, 'userId' | 'role'>;
 
@@ -32,6 +57,10 @@ export async function createEvent(actor: Principal, key: string, input: Details)
   try {
     const event = await Event.create({
       ...input,
+      original: fingerprint(input),
+      state: input.state ?? 'published',
+      visibility: input.visibility ?? 'public',
+      invitations: input.invitations ?? [],
       category: input.category ?? 'Community',
       venue: input.venue ?? 'Venue to be announced',
       description: input.description ?? '',
@@ -45,13 +74,18 @@ export async function createEvent(actor: Principal, key: string, input: Details)
     const saved = await Event.findOne({ owner, key });
     if (!saved) throw error;
     if (
-      saved.name !== input.name ||
-      saved.category !== (input.category ?? 'Community') ||
-      saved.venue !== (input.venue ?? 'Venue to be announced') ||
-      saved.description !== (input.description ?? '') ||
-      saved.capacity !== input.capacity ||
-      +saved.opensAt !== +input.opensAt ||
-      +saved.closesAt !== +input.closesAt
+      saved.original
+        ? saved.original !== fingerprint(input)
+        : (saved.state ?? 'published') !== (input.state ?? 'published') ||
+          (saved.visibility ?? 'public') !== (input.visibility ?? 'public') ||
+          JSON.stringify(saved.invitations ?? []) !== JSON.stringify(input.invitations ?? []) ||
+          saved.name !== input.name ||
+          saved.category !== (input.category ?? 'Community') ||
+          saved.venue !== (input.venue ?? 'Venue to be announced') ||
+          saved.description !== (input.description ?? '') ||
+          saved.capacity !== input.capacity ||
+          +saved.opensAt !== +input.opensAt ||
+          +saved.closesAt !== +input.closesAt
     ) {
       throw new HttpError(409, 'KEY_REUSED');
     }
@@ -59,7 +93,7 @@ export async function createEvent(actor: Principal, key: string, input: Details)
   }
 }
 
-async function ownedEvent(
+export async function ownedEvent(
   actor: Actor,
   eventId: Types.ObjectId,
   session: ClientSession | null = null,
