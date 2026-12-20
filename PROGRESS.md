@@ -1,5 +1,14 @@
 # GateGrid progress
 
+## Phase 5 · Synchronisation and conflict review
+
+- Added operator-scoped uploads in groups of up to 20. Launch, network recovery, foregrounding and manual retry drain the queue. Local acknowledgements and outbox deletions commit together. Owners can inspect open and reviewed conflicts, linked admission IDs, gates and counts.
+- MongoDB stores issued roster evidence with a seven-day TTL after expiry. Provisional observations missing evidence become reviewable conflicts. Reconciliation checks current permissions and ticket eligibility. Removed operators retain pending data until access is restored. [Design](docs/decisions/0004-reconciliation.md) · [Interview exercise](docs/interviews/phase-5.md)
+- No new dependencies. The organiser route loads separately after the initial bundle reached Vite's size warning. The build measured 487.77 kB minified for the main JavaScript file. The report reads counts on demand and pages through 20 incidents at a time.
+- Local checks passed formatting, lint, type checking, build, 26 tests and seven Chrome journeys. Two browser profiles admitted the same fictional ticket provisionally. The second profile synced first and retried after losing a committed response. The other kept a refused item across a reload and recovered by manual retry. MongoDB stored two observations, one admission and one conflict. Owner review left the admission intact.
+- The combined browser suite initially exceeded the login limiter. Separate disposable test servers and databases now isolate sync tests without changing the production limiter. YAML parsing, Compose validation and the running API readiness probe passed.
+- Physical phones and large queues remain untested. Simultaneous disconnected entry can still admit two people. Local history remains on disk, and a closed app cannot keep uploading. Phase 6 will add live dashboard updates and device health.
+
 ## Phase 4 · Provisional offline check-in
 
 - Added an opt-in policy and a gate roster limited to 15 minutes and 5,000 eligible tickets. The scanner now has a manifest, static cache and Dexie transaction for local usage, observation history and pending sync. See [decisions](docs/decisions/0003-offline.md) and [interview notes](docs/interviews/phase-4.md).

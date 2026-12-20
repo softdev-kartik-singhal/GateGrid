@@ -487,6 +487,147 @@ paths:
                   canonical: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
         '409': { $ref: '#/components/responses/Failure' }
         default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/sync:
+    post:
+      operationId: syncScans
+      summary: Reconcile one operator's provisional scans independently in request order
+      description: Supply distinct observation IDs. Retry unchanged after a lost reply. An item with an error stays pending.
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [operator, scans]
+              properties:
+                operator: { type: string, pattern: '^[a-f0-9]{24}$' }
+                scans:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [scanId, ticketId, capturedAt, rosterId]
+                    properties:
+                      scanId: { $ref: '#/components/schemas/Uuid' }
+                      rosterId: { $ref: '#/components/schemas/Uuid' }
+                      ticketId: { $ref: '#/components/schemas/Uuid' }
+                      gateId: { $ref: '#/components/schemas/GateId', default: main }
+                      capturedAt: { type: string, format: date-time }
+            example:
+              operator: '66f000000000000000000002'
+              scans:
+                - scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+                  rosterId: a739f493-f4a7-4ab0-8137-f54bdbdc7b5d
+                  ticketId: 724670fb-8d37-4f61-a614-33c39fd488ec
+                  gateId: main
+                  capturedAt: '2027-02-01T10:00:00.000+05:30'
+      responses:
+        '200':
+          description: Each item is a durable result or an error without acknowledgement.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [scanId]
+                      properties:
+                        scanId: { $ref: '#/components/schemas/Uuid' }
+                        decision:
+                          {
+                            enum:
+                              [
+                                accepted,
+                                duplicate,
+                                revoked,
+                                cancelled,
+                                expired,
+                                too_early,
+                                invalid,
+                                wrong_event,
+                                policy_changed,
+                                unverified,
+                              ],
+                          }
+                        canonical: { type: [string, 'null'], format: uuid }
+                        error: { type: string }
+                      oneOf:
+                        - required: [decision, canonical]
+                        - required: [error]
+              example:
+                data:
+                  - scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+                    decision: duplicate
+                    canonical: e596c68a-36be-4804-8b1e-bfb2265c32e2
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/conflicts:
+    get:
+      operationId: conflictReport
+      summary: Owner report with event-wide counts and up to 20 conflicts, open first
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100000, default: 1 },
+          }
+      responses:
+        '200':
+          description: Observed includes online and provisional observations.
+          content:
+            application/json:
+              example:
+                data:
+                  observed: 2
+                  confirmed: 1
+                  total: 1
+                  open: 1
+                  items:
+                    - scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+                      gate: Main entrance
+                      receivedAt: '2027-02-01T04:35:00.000Z'
+                      decision: duplicate
+                      canonical: e596c68a-36be-4804-8b1e-bfb2265c32e2
+                      canonicalGate: East
+                      reviewedAt: null
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/conflicts/review:
+    post:
+      operationId: reviewConflict
+      summary: Mark an incident reviewed as owner and preserve the original decision
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scanId]
+              properties:
+                scanId: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Returns the original review time on replay
+          content:
+            application/json:
+              example:
+                data:
+                  scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+                  reviewedAt: '2027-02-01T04:40:00.000Z'
+        default: { $ref: '#/components/responses/Failure' }
   /events/{event}/summary:
     get:
       operationId: summary

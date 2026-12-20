@@ -14,11 +14,18 @@ All documents have a generated ObjectId `_id` with a unique index. All listed fi
 | tickets · entitlement            | event → events, registration → registrations, ticketId UUID string, category general, validFrom and validUntil dates, status active, checked_in, revoked or cancelled, acceptedScanId nullable UUID string → event scan | unique ticketId and unique registration. (event,status) for attendance. Unique (event,acceptedScanId) for string claims only      | Keep through scan reconciliation and disputes                                   |
 | scans · immutable observation    | event → events, scanId and ticketId UUID strings, operator → users, client → sessions as historical ID, capturedAt and receivedAt dates, decision enum, canonical nullable UUID string → same event scan                | unique (event,scanId) for replay. Unique (event,ticketId) filtered to accepted decisions. (event,receivedAt descending) for audit | Retain through dispute and retry horizon. Never purge live idempotency evidence |
 
-Session TTL is the only automatic retention rule. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
+Sessions and roster receipts have TTL indexes. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
 
-## Phase 4 · Browser data
+## Phase 5 · Synchronisation
 
-IndexedDB database `gategrid` version 1 is local to the browser profile and origin. Dexie manages the following stores.
+- **rosterreceipts** store required rosterId (unique UUID), operator and event references (ObjectId), gateId (string), issued and expires (dates), and the snapshot fingerprint array (hex strings). Lookup by rosterId checks the scope, capture window and fingerprint. A TTL index on expires schedules deletion seven days after expiry.
+- **scans** optionally store rosterId for offline uploads. The decision enum adds unverified and policy_changed. Online observations omit rosterId. Existing unique constraints apply to both paths.
+- **conflicts** reference one scan by the required, unique pair event (ObjectId) and scanId (UUID string). Optional reviewer (user ObjectId) and reviewedAt (date) record the first owner review. The index on event, reviewedAt and descending _id supports open-first pagination. Retain with the observation through the dispute period. No automatic deletion.
+- **acknowledgements** in IndexedDB use scanId as primary key. Each row holds operator, eventId, gateId, decision, nullable canonical ID and local acknowledgement time in milliseconds. The operator and time index supports recent history. Acknowledging an item removes its outbox entry in the same transaction.
+
+## Browser data
+
+IndexedDB database `gategrid` version 2 is local to the browser profile and origin. Dexie manages the following stores.
 
 | Store        | Key                      | Contents                                                                                                           |
 | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -28,7 +35,7 @@ IndexedDB database `gategrid` version 1 is local to the browser profile and orig
 | observations | scan UUID                | Event, gate, operator, roster ID, raw ticket ID and local capture timestamp                                        |
 | outbox       | scan UUID                | Operator index for pending counts                                                                                  |
 
-Preparing replaces only roster and eligible records. Local storage holds the active snapshot ID. Locking disables its use. Pending records and ticket IDs remain on disk, including after sign-out. Restrict device access. No retention cleanup or upload is implemented yet.
+Preparing replaces only roster and eligible records. Local storage holds the active snapshot ID. Locking disables its use. Pending records and ticket IDs remain on disk, including after sign-out. Restrict device access. Local history and used markers currently have no automatic cleanup.
 
 ## Phase 3 additions
 
@@ -101,7 +108,7 @@ Symbolic IDs stand in for ObjectIds and UUIDs. Credentials, timestamps unrelated
 
 ## Deferred collections
 
-Add conflict records and optional batch metadata in Phase 5. General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.
+General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.
 
 ### Lifecycle fields
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 5 · Reconciliation
+
+- Added scoped batch uploads, persisted acknowledgements, foreground and connection recovery, retry with jitter and manual sync.
+- Added roster receipts and an owner-only conflict report with review history. Kept attendance decisions immutable. Older snapshots without receipts require review.
+
 ### Phase 4 · Local durability
 
 - Added owner opt-in for provisional entry, session-limited roster snapshots and a scanner service worker.

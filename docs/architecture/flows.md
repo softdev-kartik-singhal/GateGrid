@@ -15,6 +15,8 @@ flowchart LR
   Admit --> DB
   Scanner[Online camera or manual input] --> API
   PWA[Offline scanner] -->|Prepare roster online| API
+  PWA -->|Reconnect and sync| Admit
+  Admit --> Review[Owner conflict report]
   PWA --> Local[(IndexedDB)]
   PWA --> Shell[Service worker and static cache]
   API -.-> Socket[Future Socket.IO]
@@ -131,20 +133,21 @@ flowchart TD
   Write -->|Abort or quota| Stop
 ```
 
-## 8. Synchronisation · planned
+## 8. Synchronisation
 
 ```mermaid
 flowchart LR
   Trigger[Launch, foreground, recovery or retry] --> Queue[Read pending items]
-  Queue --> Batch[Batch by event and device]
+  Queue --> Batch[Up to 20 per event and operator]
   Batch --> Verify[Recheck each observation independently]
   Verify --> Ack{Durable decision returned?}
   Ack -->|Yes| Save[Mark acknowledged locally]
+  Ack -->|Access error| Hold[Keep item pending for operator]
   Ack -->|Unknown| Backoff[Back off and retain ID]
   Backoff --> Queue
 ```
 
-## 9. Cross-device conflict · planned
+## 9. Cross-device conflict
 
 ```mermaid
 sequenceDiagram
