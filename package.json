@@ -13,17 +13,20 @@
     "start": "node --env-file-if-exists=.env apps/api/dist/server.js",
     "seed": "node --env-file-if-exists=.env --import tsx apps/api/scripts/seed.ts",
     "db:local": "node --import tsx apps/api/scripts/local-db.ts",
-    "build": "tsc -p apps/api/tsconfig.build.json",
-    "typecheck": "tsc -p apps/api --noEmit",
+    "build": "tsc -p apps/api/tsconfig.build.json && npm run build -w @gategrid/web",
+    "typecheck": "tsc -p apps/api --noEmit && tsc -p apps/web --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "demo": "GATEGRID_SAVE_DEMO=1 vitest run apps/api/tests/demo.test.ts --reporter=verbose",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test",
+    "web:watch": "npm run watch -w @gategrid/web",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",

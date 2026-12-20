@@ -1,0 +1,108 @@
+import { createRoot } from 'react-dom/client';
+import { useState, useEffect } from 'react';
+import {
+  BrowserRouter,
+  Link,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router';
+import { QueryClientProvider, useMutation } from '@tanstack/react-query';
+import { Compass, Moon, Sun, Ticket, LogOut } from 'lucide-react';
+import '@fontsource-variable/inter';
+import './style.css';
+import { api, cache, useMe } from './api';
+import { Auth, Tickets, Details } from './Account';
+import { Organise } from './Organise';
+import { Discover } from './Discover';
+
+function App() {
+  const me = useMe();
+  const [dark, theme] = useState(() => localStorage.getItem('theme') === 'dark');
+  const location = useLocation(),
+    navigate = useNavigate();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+  }, [dark]);
+  const logout = useMutation({
+    mutationFn: () => api('auth/logout', {}),
+    onSuccess: () => {
+      cache.clear();
+      cache.setQueryData(['me'], null);
+      navigate('/');
+    },
+  });
+  return (
+    <>
+      <header>
+        <div className="wrap bar">
+          <Link className="brand" to="/">
+            <svg width="34" height="35" viewBox="0 0 36 36" aria-hidden="true">
+              <path
+                fill="#2860ff"
+                d="M2 31V11L18 2l16 9v20l-6 3V15L18 9 8 15v19zm10 1V17l6-3 6 3v15l-6 3V21l-1 1v10z"
+              />
+            </svg>
+            GateGrid
+          </Link>
+          <nav>
+            <NavLink to="/">
+              <Compass />
+              Explore
+            </NavLink>
+            <NavLink to="/tickets">
+              <Ticket />
+              My tickets
+            </NavLink>
+            {me.data?.role === 'organiser' && <NavLink to="/organise">Organise</NavLink>}
+          </nav>
+          <div className="tools">
+            <button aria-label="Switch theme" onClick={() => theme(!dark)}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            {me.data ? (
+              <button onClick={() => logout.mutate()}>
+                <LogOut />
+                Sign out
+              </button>
+            ) : (
+              <>
+                <Link to="/login">Sign in</Link>
+                <Link className="btn" to="/signup">
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        {(logout.error || me.error) && (
+          <p role="alert">Could not verify your session. Refresh to retry.</p>
+        )}
+        <Routes>
+          <Route path="/" element={<Discover />} />
+          <Route path="/events/:id" element={<Details key={location.pathname} />} />
+          <Route path="/login" element={<Auth />} />
+          <Route path="/signup" element={<Auth signup />} />
+          <Route path="/tickets" element={<Tickets />} />
+          <Route path="/organise" element={<Organise />} />
+          <Route path="*" element={<Link to="/">Return to events</Link>} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={cache}>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </QueryClientProvider>,
+);

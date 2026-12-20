@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { authRoutes } from './features/auth/routes.js';
 import { eventRoutes } from './features/events/routes.js';
 import { randomUUID } from 'node:crypto';
@@ -23,6 +24,13 @@ export function createApp(config: Config, ready = databaseReady) {
     );
     next();
   });
+  const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+  app.use(express.static(web, { fallthrough: true }));
+  app.get(/^\/(events|login|signup|tickets|organise)(\/.*)?$/, (_req, res, next) =>
+    res.sendFile(web + 'index.html', (err) => {
+      if (err) next(new HttpError(404, 'NOT_FOUND'));
+    }),
+  );
   app.use('/api/v1/health', healthRoutes(ready));
   app.use(
     rateLimit({

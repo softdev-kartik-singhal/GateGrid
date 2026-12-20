@@ -1,0 +1,79 @@
+import { QueryClient, useQuery } from '@tanstack/react-query';
+export const cache = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true } },
+});
+export type EventInfo = {
+  _id: string;
+  name: string;
+  venue: string;
+  description: string;
+  category: string;
+  opensAt: string;
+  closesAt: string;
+  remaining: number;
+  capacity: number;
+  sample: boolean;
+};
+export type Ticket = { event: EventInfo; ticketId: string; status: string; validUntil: string };
+export type User = { role: 'organiser' | 'attendee'; userId: string };
+export type Listing = { items: EventInfo[]; more: boolean };
+export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
+const messages: Record<string, string> = {
+  ACCOUNT_EXISTS: 'This email is registered. Sign in instead.',
+  INVALID_CREDENTIALS: 'Check your email and password.',
+  UNAUTHENTICATED: 'Please sign in again.',
+  INVALID_INPUT: 'Check your entries and try again.',
+  TOO_MANY_REQUESTS: 'Too many attempts. Please try again later.',
+  SOLD_OUT: 'The final seat has been taken.',
+  ALREADY_REGISTERED: 'You already have a ticket for this event.',
+  REGISTRATION_CLOSED: 'Registration has closed.',
+  EVENT_NOT_FOUND: 'This event could not be found.',
+};
+export async function api<T>(path: string, body?: unknown, key?: string): Promise<T> {
+  const response = await fetch(
+    '/api/v1/' + path,
+    body
+      ? {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-GateGrid': '1',
+            ...(key ? { 'Idempotency-Key': key } : {}),
+          },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  if (response.status === 204) return undefined as T;
+  if (response.status === 401 && path === 'auth/me') return null as T;
+  const result = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && path !== 'auth/login') cache.setQueryData(['me'], null);
+    throw new Error(messages[result.error?.code] ?? 'Request failed. Please retry.');
+  }
+  return result.data;
+}
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: () => api<User | null>('auth/me'),
+    staleTime: 30000,
+  });
+}
+export function useTickets() {
+  const { data: user } = useMe();
+  return useQuery({
+    queryKey: ['tickets', user?.userId],
+    queryFn: () => api<Ticket[]>('events/tickets'),
+    enabled: !!user,
+  });
+}
+export const date = (value: string) =>
+  new Date(value).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+export const time = (value: string) =>
+  new Date(value).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });

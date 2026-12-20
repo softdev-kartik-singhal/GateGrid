@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "." },
-  "include": ["src", "tests", "scripts"]
+  "include": ["src", "tests", "scripts", "e2e"]
 }
