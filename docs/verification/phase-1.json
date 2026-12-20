@@ -1,0 +1,235 @@
+{
+  "scenario": "Synthetic Gwalior campus event, online only",
+  "capacity": 3,
+  "validBefore": 2,
+  "concurrentRequests": 50,
+  "created": 1,
+  "soldOut": 49,
+  "registrations": 3,
+  "tickets": 3,
+  "remaining": 0,
+  "decisions": ["accepted", "duplicate"],
+  "observations": 2,
+  "canonical": 1,
+  "duplicates": 1,
+  "checkedIn": 1,
+  "confirmedBeforeReplay": 1,
+  "confirmedAfterReplay": 1,
+  "identicalDecision": true,
+  "registrationResponses": [
+    {
+      "status": 201,
+      "code": "CREATED"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    },
+    {
+      "status": 409,
+      "code": "SOLD_OUT"
+    }
+  ],
+  "scanResponses": [
+    {
+      "status": 200,
+      "decision": "accepted"
+    },
+    {
+      "status": 200,
+      "decision": "duplicate"
+    }
+  ],
+  "retry": {
+    "status": 200,
+    "decision": "accepted"
+  }
+}

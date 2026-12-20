@@ -1,0 +1,29 @@
+import { Schema, model } from 'mongoose';
+
+const events = new Schema(
+  {
+    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    key: { type: String, required: true },
+    name: { type: String, trim: true, required: true, maxLength: 120 },
+    capacity: { type: Number, min: 1, max: 1000000, validate: Number.isInteger, required: true },
+    remaining: { type: Number, min: 0, validate: Number.isInteger, required: true },
+    opensAt: { type: Date, required: true },
+    closesAt: { type: Date, required: true },
+    policy: { type: String, enum: ['online_only'], default: 'online_only', required: true },
+  },
+  { timestamps: true, versionKey: false },
+);
+events.index({ owner: 1, key: 1 }, { unique: true });
+
+const memberships = new Schema(
+  {
+    event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    role: { type: String, required: true, enum: ['volunteer'], default: 'volunteer' },
+  },
+  { timestamps: true, versionKey: false },
+);
+memberships.index({ event: 1, user: 1 }, { unique: true });
+
+export const Event = model('Event', events);
+export const Membership = model('Membership', memberships);

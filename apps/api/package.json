@@ -1,0 +1,14 @@
+{
+  "name": "@gategrid/api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cookie": "^2.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.6",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,54 @@
+import { authRoutes } from './features/auth/routes.js';
+import { eventRoutes } from './features/events/routes.js';
+import { randomUUID } from 'node:crypto';
+import express from 'express';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { pino } from 'pino';
+import type { Config } from './config/env.js';
+import { databaseReady } from './config/database.js';
+import { errors, HttpError } from './http/errors.js';
+import { healthRoutes } from './features/health/routes.js';
+
+export function createApp(config: Config, ready = databaseReady) {
+  const app = express();
+  const logger = pino({ enabled: config.NODE_ENV !== 'test' });
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use((req, res, next) => {
+    const requestId = randomUUID();
+    res.set({ 'X-Request-Id': requestId, 'Cache-Control': 'no-store' });
+    res.on('finish', () =>
+      logger.info({ requestId, method: req.method, status: res.statusCode }, 'Request completed'),
+    );
+    next();
+  });
+  app.use('/api/v1/health', healthRoutes(ready));
+  app.use(
+    rateLimit({
+      windowMs: 60000,
+      limit: 300,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: () => {
+        throw new HttpError(429, 'TOO_MANY_REQUESTS');
+      },
+    }),
+  );
+  // Same-origin browser API. Custom headers force cross-origin preflight. No CORS grants.
+  app.use((req, _res, next) => {
+    if (!['HEAD', 'GET', 'OPTIONS'].includes(req.method)) {
+      const origin = req.get('origin');
+      if ((origin && origin !== config.APP_ORIGIN) || req.get('X-GateGrid') !== '1')
+        throw new HttpError(403, 'REQUEST_ORIGIN_DENIED');
+      if (!req.is('application/json')) throw new HttpError(415, 'JSON_REQUIRED');
+    }
+    next();
+  });
+  app.use(express.json({ limit: '16kb' }));
+  app.use('/api/v1/auth', authRoutes(config.APP_ORIGIN.startsWith('https://')));
+  app.use('/api/v1/events', eventRoutes);
+  app.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND')));
+  app.use(errors(logger));
+  return app;
+}

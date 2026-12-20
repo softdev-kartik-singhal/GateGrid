@@ -1,0 +1,38 @@
+{
+  "name": "gategrid",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch --import tsx apps/api/src/server.ts",
+    "start": "node --env-file-if-exists=.env apps/api/dist/server.js",
+    "seed": "node --env-file-if-exists=.env --import tsx apps/api/scripts/seed.ts",
+    "db:local": "node --import tsx apps/api/scripts/local-db.ts",
+    "build": "tsc -p apps/api/tsconfig.build.json",
+    "typecheck": "tsc -p apps/api --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "demo": "GATEGRID_SAVE_DEMO=1 vitest run apps/api/tests/demo.test.ts --reporter=verbose",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/supertest": "^7.2.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

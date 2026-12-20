@@ -1,0 +1,37 @@
+import { once } from 'node:events';
+import mongoose from 'mongoose';
+import { pino } from 'pino';
+import { createApp } from './app.js';
+import { connectDatabase } from './config/database.js';
+import { readEnv } from './config/env.js';
+
+const logger = pino();
+async function start() {
+  const config = readEnv();
+  const app = createApp(config);
+  await connectDatabase(config.MONGODB_URI);
+  const server = app.listen(config.PORT, '127.0.0.1');
+  await once(server, 'listening');
+  logger.info({ port: config.PORT }, 'GateGrid API listening on loopback');
+  let draining = false;
+  function shutdown() {
+    if (draining) return;
+    draining = true;
+    const deadline = setTimeout(() => process.exit(1), 15000);
+    deadline.unref();
+    server.close(async () => {
+      try {
+        await mongoose.disconnect();
+      } catch {
+        process.exitCode = 1;
+      }
+    });
+  }
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+}
+start().catch(async () => {
+  logger.error('Startup failed. Check environment, API port and writable replica set.');
+  await mongoose.disconnect();
+  process.exitCode = 1;
+});

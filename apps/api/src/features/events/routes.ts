@@ -1,0 +1,52 @@
+import { Router } from 'express';
+import { Types } from 'mongoose';
+import { z } from 'zod';
+import { currentActor } from '../auth/routes.js';
+import { register } from '../registrations/service.js';
+import { scan, scanInput } from '../scans/service.js';
+import { createEvent, eventInput, summary, addVolunteer } from './service.js';
+
+const objectId = z
+  .string()
+  .regex(/^[0-9a-f]{24}$/i)
+  .transform((id) => new Types.ObjectId(id));
+const key = z.uuidv4().toLowerCase();
+const volunteer = z.strictObject({ userId: objectId });
+const empty = z.strictObject({});
+export const eventRoutes = Router();
+eventRoutes.post('/', async (req, res) => {
+  const result = await createEvent(
+    await currentActor(req),
+    key.parse(req.get('Idempotency-Key')),
+    eventInput.parse(req.body),
+  );
+  res.status(result.replay ? 200 : 201).json({ data: result.data });
+});
+eventRoutes.get('/:event/summary', async (req, res) => {
+  const data = await summary(await currentActor(req), objectId.parse(req.params.event));
+  res.json({ data });
+});
+eventRoutes.put('/:event/volunteers', async (req, res) => {
+  const actor = await currentActor(req);
+  const data = await addVolunteer(
+    actor,
+    objectId.parse(req.params.event),
+    volunteer.parse(req.body).userId,
+  );
+  res.json({ data });
+});
+eventRoutes.post('/:event/registrations', async (req, res) => {
+  const actor = await currentActor(req);
+  empty.parse(req.body);
+  const result = await register(
+    objectId.parse(req.params.event),
+    actor.userId,
+    key.parse(req.get('Idempotency-Key')),
+  );
+  res.status(result.replay ? 200 : 201).json({ data: result.data });
+});
+eventRoutes.post('/:event/scans', async (req, res) => {
+  const actor = await currentActor(req);
+  const data = await scan(objectId.parse(req.params.event), actor, scanInput.parse(req.body));
+  res.json({ data });
+});

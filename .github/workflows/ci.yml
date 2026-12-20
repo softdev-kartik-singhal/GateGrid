@@ -1,0 +1,21 @@
+name: GateGrid CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait mongo
+      - run: npm run check
+        env:
+          GATEGRID_TEST_COMPOSE: '1'
+      - if: always()
+        run: docker compose down
