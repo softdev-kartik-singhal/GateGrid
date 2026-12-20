@@ -1,0 +1,55 @@
+# GateGrid progress
+
+**Status — Phases 0 and 1 verified. Paused for Kartik's review.** No Phase 2 work has begun.
+
+The initial workspace was empty. The supplied source was the complete nine-page GateGrid Guide PDF and Kartik's detailed implementation brief. The numbered roadmap follows the brief. No Markdown guide was supplied. All rehearsal data is synthetic.
+
+## Phase 0 · Project foundation
+
+- Built an npm workspace, strict TypeScript, linting, formatting, validated configuration, local replica helpers, CI, structured HTTP handling, liveness, readiness and shutdown.
+- [Decisions](docs/decisions/0001-online-core.md) compare the monolith, session model and concurrency design against alternatives. [Architecture](docs/architecture/flows.md) distinguishes current and future workflows.
+- Verified the three original foundation tests and compiled the API. Use `npm test -- apps/api/tests/health.test.ts` to isolate them. Liveness probes Node. Readiness checks for a writable MongoDB primary.
+- Suggested foundation commit subject — `chore: establish GateGrid workspace and replica-set health checks`. [Interview notes](docs/interviews/phase-0.md).
+- Next milestone was the online transaction workflow below.
+
+## Phase 1 · Online backend
+
+- Implemented attendee signup, login, logout, expiring sessions, organiser-only event creation, event-scoped volunteer grants, an owner summary, atomic registration and ticket creation, online admission, rejection reasons, duplicate observations and key replay protection.
+- [HTTP routes](apps/api/src/features/events/routes.ts) call session and input validation, then [reservation](apps/api/src/features/registrations/service.ts) or [admission](apps/api/src/features/scans/service.ts) services. Conditional writes and independent unique indexes backstop the transaction boundaries.
+- The [seed](apps/api/scripts/sample.ts) provisions a private local rehearsal. The [demo](apps/api/tests/demo.test.ts) uses a separate temporary database. [Sanitised observations](docs/verification/phase-1.json) contain all 50 reservation response codes and the two scan responses plus replay.
+- Suggested and used implementation commit subject — `feat(api): implement transactional ticketing and idempotent online admission`. [Interview notes](docs/interviews/phase-1.md).
+
+## Files and dependencies
+
+| Location                                     | Responsibility                                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root configs, package manifests and lockfile | npm workspaces, TypeScript 6 within the installed typescript-eslint peer range, tsx development runner, ESLint, Prettier and type declarations  |
+| apps/api/src                                 | Express routing, Zod validation, Mongoose models and replica transactions, cookie parsing, Helmet headers, express-rate-limit and Pino metadata |
+| apps/api/scripts and docker-compose.yml      | Native replica, persistent Compose alternative and guarded seed                                                                                 |
+| apps/api/tests and .github/workflows         | Vitest assertions, Supertest HTTP clients and CI using the Compose replica                                                                      |
+| docs, AGENTS, README, CHANGELOG, ROADMAP     | Reference contracts, diagrams, decisions, interviews, project rules, setup and sequencing                                                       |
+
+## Verification record
+
+| Check                                                                                                           | Observed                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local install                                                                                                   | Node 22.18.0, npm 10.9.3, clean lockfile install from project cache, macOS arm64                                                                                                                                                                                                |
+| `npm run check`                                                                                                 | Formatting, ESLint, strict type checking, production build and 15 tests across five files passed on native MongoDB 8.0.13                                                                                                                                                       |
+| `docker compose config -q` and Compose startup                                                                  | Valid, replica became healthy. All 15 tests passed with `GATEGRID_TEST_COMPOSE=1`                                                                                                                                                                                               |
+| [Remote CI for the implementation](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50630305537) | Passed on GitHub Actions                                                                                                                                                                                                                                                        |
+| `npm run demo`                                                                                                  | Two valid tickets before the burst. 50 concurrent reservations yielded one 201 and 49 sold-out 409 responses. Persisted three registrations, three tickets and zero seats. Two distinct observations yielded one accepted and one duplicate. Attendance stayed one after replay |
+| Rollback                                                                                                        | Rejecting ticket insertion restored the seat and removed the incomplete registration. Rejecting scan insertion restored the unused ticket. Both retries then succeeded                                                                                                          |
+| Compiled server smoke test                                                                                      | Temporary native replica, CLI seed, login, live and ready, owner summary with two booked and one free, clean API and database shutdown                                                                                                                                          |
+| Contract                                                                                                        | Ten documented paths, YAML parsed and internal references resolved. The REST Client file was not exercised inside the editor                                                                                                                                                    |
+
+### Problems resolved
+
+The default npm cache contained root-owned entries. Used a project-local cache. The native MongoDB client initially timed out and reused a closed topology. It now explicitly connects, checks the process ID and waits for a primary. Strict types caught optional fixture IDs and a potentially missing canonical claim. Tests and service code now check those cases. Docker Desktop was initially stopped. Started it, verified the separate Compose project, then removed the temporary test container and its volume.
+
+A later rerun under high machine load timed out while five separate native MongoDB processes were starting. The test harness now shares a single temporary replica set across separate per-suite databases and limits Vitest to two workers. The 50 concurrent HTTP clients remain unchanged. All 15 tests passed after the change.
+
+## Limits and review stop
+
+These are synthetic HTTP clients on a local server. No two-phone, browser, offline, load, failover or real-entry claim has been validated. The server recognises revoked and cancelled tickets using test fixtures. No management endpoints change those states yet. Review account ownership and recovery, retention, shared IP limits, hot event contention, device provisioning and a manual fallback before release.
+
+Next, after review, begin Phase 2 with a React/Vite browser shell, same-origin API proxy, accessible sign-in and an event view using actual server data. Add tests for the first browser journey. Continue incremental commits to the authorised repository.

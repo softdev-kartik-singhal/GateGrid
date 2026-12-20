@@ -1,0 +1,82 @@
+# MongoDB data dictionary
+
+[Relationship diagram](../architecture/flows.md#2-relationships) · [Development seed](../../apps/api/scripts/sample.ts)
+
+All documents have a generated ObjectId `_id` with a unique index. All listed fields are required unless marked nullable. References are ObjectIds unless specified. Dates are BSON dates stored in UTC. Users, events, memberships, registrations and tickets also have Mongoose-managed `createdAt` and `updatedAt` dates. The REST boundary verifies UUIDv4 values, times, inputs and roles. MongoDB enforces unique indexes. Mongoose validates document shapes. Direct writes bypass application rules.
+
+| Collection and purpose           | Fields and constraints                                                                                                                                                                                                  | Indexes and reads                                                                                                                 | Retention                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| users · account                  | email string normalized, max 254. passwordHash string with version, salt and derived value, excluded from normal queries. role enum attendee or organiser                                                               | unique email for login. ID for per-request role                                                                                   | Until account closure and agreed anonymisation                                  |
+| sessions · revocable login       | user → users, digest string SHA-256 hex, expiresAt date                                                                                                                                                                 | unique digest for auth, user for revocation, TTL expiresAt with zero offset                                                       | Eight hours, immediate logout deletion. Expiry check precedes TTL cleanup       |
+| events · capacity authority      | owner → users, key UUID string, name 1–120, capacity integer 1–1,000,000, remaining integer 0..capacity by service, opensAt < closesAt dates, policy online_only                                                        | unique (owner,key) for create replay. ID and conditional predicates for reservation                                               | Through event and dispute window                                                |
+| memberships · event access       | event → events, user → users, role volunteer                                                                                                                                                                            | unique (event,user) for assignment and permission                                                                                 | Until assignment ends, revocation UI pending                                    |
+| registrations · booking identity | event → events, attendee → users, key UUID string                                                                                                                                                                       | unique (event,key) for retries and (event,attendee) for one booking                                                               | Keep through retries and ticket dispute window                                  |
+| tickets · entitlement            | event → events, registration → registrations, ticketId UUID string, category general, validFrom and validUntil dates, status active, checked_in, revoked or cancelled, acceptedScanId nullable UUID string → event scan | unique ticketId and unique registration. (event,status) for attendance. Unique (event,acceptedScanId) for string claims only      | Keep through scan reconciliation and disputes                                   |
+| scans · immutable observation    | event → events, scanId and ticketId UUID strings, operator → users, client → sessions as historical ID, capturedAt and receivedAt dates, decision enum, canonical nullable UUID string → same event scan                | unique (event,scanId) for replay. Unique (event,ticketId) filtered to accepted decisions. (event,receivedAt descending) for audit | Retain through dispute and retry horizon. Never purge live idempotency evidence |
+
+Session TTL is the only automatic retention rule. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
+
+## Why these boundaries
+
+Embed bounded data that is always claimed together, including remaining capacity in an event and canonical scan ID in a ticket. Reference independently growing sets such as memberships, registrations and observations. Embedding every scan would make an event document grow with the queue and serialize unrelated ticket writes. Tickets reference their attendee through registration. A presented ID can be invalid, so scans store the attempted UUID even without a ticket match.
+
+A server decision is accepted, duplicate, invalid, wrong_event, expired, too_early, revoked or cancelled. Only accepted and duplicate point to a canonical observation. An accepted scan points to itself. Expiry is derived on read. Unique constraints are created before startup. For large deployments, move index changes to controlled migrations and validate query plans against actual workload.
+
+## Fictional document excerpts
+
+Symbolic IDs stand in for ObjectIds and UUIDs. Credentials, timestamps unrelated to the example and transport metadata are omitted. These excerpts describe one checked-in attendee.
+
+```json
+{
+  "users": [
+    { "_id": "U1", "email": "organiser@gategrid.example", "role": "organiser" },
+    { "_id": "U2", "email": "isha@gategrid.example", "role": "attendee" }
+  ],
+  "sessions": [{ "_id": "S1", "user": "U1", "expiresAt": "2027-01-01T17:00:00.000Z" }],
+  "events": [
+    {
+      "_id": "E1",
+      "owner": "U1",
+      "name": "Gwalior Campus Tech Day",
+      "capacity": 3,
+      "remaining": 2,
+      "policy": "online_only"
+    }
+  ],
+  "memberships": [{ "event": "E1", "user": "U2", "role": "volunteer" }],
+  "registrations": [{ "_id": "R1", "event": "E1", "attendee": "U2", "key": "K1" }],
+  "tickets": [
+    {
+      "registration": "R1",
+      "event": "E1",
+      "ticketId": "T1",
+      "status": "checked_in",
+      "acceptedScanId": "A1"
+    }
+  ],
+  "scans": [
+    {
+      "event": "E1",
+      "ticketId": "T1",
+      "operator": "U1",
+      "client": "S1",
+      "scanId": "A1",
+      "decision": "accepted",
+      "canonical": "A1"
+    },
+    {
+      "event": "E1",
+      "ticketId": "T1",
+      "operator": "U1",
+      "client": "S1",
+      "scanId": "B1",
+      "decision": "duplicate",
+      "canonical": "A1"
+    }
+  ]
+}
+```
+
+## Deferred collections
+
+Gates and devices need actual assignment and expiry semantics in Phase 3. Add conflict records and optional batch metadata in Phase 5. General audit logs and delivery records need separate actors, privacy rules and retention. The current immutable-by-API scan record is the online audit trail.

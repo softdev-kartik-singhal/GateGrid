@@ -1,0 +1,110 @@
+# GateGrid
+
+**Seamless Entry. Even Offline.**
+
+A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
+
+At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
+
+**Current release — online API, Phases 0 and 1.** The scanner PWA, offline operation and React interface are on the [roadmap](ROADMAP.md). There is no frontend to open yet. Use synthetic data for local rehearsals.
+
+## Reproduce the race on macOS
+
+Use Node.js 22.18+ within 22.x or Node.js 24.x, npm, and either MongoDB 8 with `mongod` on PATH or Docker Compose. Run commands in the repository root. A separate MongoDB installation is unnecessary with Compose.
+
+```sh
+npm ci --cache .local/npm-cache
+npm run demo
+```
+
+The second command uses a temporary native replica and loopback HTTP server. For a Docker-only machine use this sequence instead after installation.
+
+```sh
+docker compose up -d --wait mongo
+GATEGRID_TEST_COMPOSE=1 npm run demo
+GATEGRID_TEST_COMPOSE=1 npm run check
+docker compose down
+```
+
+[Recorded local demonstration](docs/verification/phase-1.json) · [Test source](apps/api/tests/demo.test.ts)
+
+| Step                                                               | Recorded result                                     |
+| ------------------------------------------------------------------ | --------------------------------------------------- |
+| Create a three-seat event and register two people                  | Two valid tickets and one remaining seat            |
+| Send 50 concurrent HTTP reservations with different users and keys | One created, 49 sold out                            |
+| Inspect MongoDB after a registration replay                        | Three registrations, three tickets, zero seats left |
+| Scan the same ticket from two authorised clients                   | One accepted, one duplicate, two observations       |
+| Replay the accepted request                                        | Same decision, one confirmed before and after       |
+
+The demo signs up and logs in the first two attendees. It provisions the 50 contenders, owner and volunteer with synthetic accounts and real server-side sessions so the race measures reservations independently of password hashing. This is a correctness test on one local replica. It establishes no throughput or physical gate guarantee. Each demo saves sanitised responses to `.local/demo.json`.
+
+## Run a persistent development API
+
+Use **one** database option on loopback port 27018. The native helper owns `.local/mongo`. Compose uses its own named volume. A standalone MongoDB process on port 27017 is left alone.
+
+```sh
+# Terminal 1, native MongoDB
+npm run db:local
+
+# Or start the container in the background
+docker compose up -d --wait mongo
+```
+
+In another terminal, start the API after the primary is ready. The defaults work without a file. To configure seeding, copy the example once and fill the optional password with a unique locally generated value. Never commit the resulting file.
+
+```sh
+cp -n .env.example .env
+# After setting SEED_ORGANISER_PASSWORD in .env
+npm run seed
+npm run dev
+```
+
+The seed creates `organiser@gategrid.example`, a fictional Gwalior Campus Tech Day lasting 24 hours and two registered attendees. Reruns reuse the open sample and verify the original password. The seed refuses to promote existing accounts and only runs with the default development database. You can omit seeding entirely for the automated demo.
+
+```sh
+curl -i http://127.0.0.1:4100/api/v1/health/live
+curl -i http://127.0.0.1:4100/api/v1/health/ready
+```
+
+For a compiled run use `npm run build` then `npm start` instead of the watcher. Stop Node and the native helper with Ctrl+C. Use `docker compose down` for Compose. Health is public. All protected routes use a session cookie. Import [OpenAPI](docs/api/openapi.yaml) in Postman or use [the HTTP collection](docs/api/gategrid.http). Set example event windows to include the demonstration time.
+
+| Setting                 | Purpose                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| NODE_ENV                | development by default. Production also requires an explicit database URI and HTTPS origin |
+| PORT                    | API on 127.0.0.1, defaults to 4100                                                         |
+| APP_ORIGIN              | Exact same-origin browser scheme, host and port. Defaults to http://127.0.0.1:4100         |
+| MONGODB_URI             | Local replica defaults from [.env.example](.env.example). Treat hosted strings as secrets  |
+| SEED_ORGANISER_PASSWORD | Optional seed input only. Use 15–128 characters, preferably random                         |
+| GATEGRID_TEST_COMPOSE   | Set to 1 in the shell to run tests against the local Compose replica                       |
+
+## How it works
+
+- Express 5 routes under `/api/v1` attach request IDs, enforce JSON, validate unsafe requests and delegate to feature services. Public registration creates attendees. An organiser can create events. Each owner can appoint volunteers and inspect summaries.
+- A conditional write decrements a positive seat count. A transaction commits both dependent records with the decrement. An event-scoped idempotency key and a separate attendee index prevent retry and double-booking errors.
+- A ticket has one opaque UUID. Each physical scan has a different UUID. A transaction claims the ticket and writes the observation. A distinct repeat is recorded as a duplicate. A matching retry returns the original decision. The owner summary counts checked-in tickets using a consistent snapshot.
+- A server commit determines the canonical observation. An offline device cannot establish another device’s latest state during a partition. Future provisional admissions will need reconciliation.
+
+## Stack and navigation
+
+| Area                    | What to read                                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript and Node API | [App factory](apps/api/src/app.ts), [startup and shutdown](apps/api/src/server.ts)                                                                                          |
+| Auth and validation     | [Session service](apps/api/src/features/auth/service.ts), Zod, cookie, Helmet, express-rate-limit and Pino                                                                  |
+| MongoDB and Mongoose    | [Schema, indexes and examples](docs/database/dictionary.md), [reservation](apps/api/src/features/registrations/service.ts), [claim](apps/api/src/features/scans/service.ts) |
+| Design                  | [Ten diagrams](docs/architecture/flows.md), [decisions and alternatives](docs/decisions/0001-online-core.md)                                                                |
+| Learning                | [Foundation](docs/interviews/phase-0.md), [concurrency and interview questions](docs/interviews/phase-1.md)                                                                 |
+| Project records         | [Progress](PROGRESS.md), [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), [contributor instructions](AGENTS.md)                                                            |
+
+## Verify a change
+
+```sh
+npm run check
+npm test -- --reporter=verbose
+docker compose config -q
+```
+
+The check runs Prettier, ESLint, strict TypeScript, build and Vitest/Supertest. Tests create isolated random databases and remove only those after use. Native tests share one temporary replica set per run and isolate each test file in a separate database. [GitHub Actions](.github/workflows/ci.yml) uses Compose. The rollback test deliberately rejects an insert in its isolated database. For a missing binary, use the Docker path. For an npm cache permission error, use the project-local cache shown above. A readiness failure means the connection or writable replica needs attention.
+
+## Boundaries
+
+This prototype assumes public registration until check-in closes, one general ticket per account and no re-entry. Account verification, recovery, organiser onboarding, gate and device binding, cancellation and revocation endpoints, QR rendering, offline sync, dashboards and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.

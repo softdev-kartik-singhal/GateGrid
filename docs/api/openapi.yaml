@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: GateGrid online API
+  version: 0.1.0
+  description: >
+    Local synthetic events only. All writes require application/json, X-GateGrid set
+    to 1 and an exact APP_ORIGIN match when Origin is sent. Responses carry
+    X-Request-Id. Date-times require milliseconds and UTC or an explicit offset.
+    Sessions expire after eight hours. Generate a fresh UUIDv4 per operation.
+servers:
+  - url: http://127.0.0.1:4100/api/v1
+security:
+  - session: []
+paths:
+  /health/live:
+    get:
+      operationId: live
+      summary: Check API process
+      security: []
+      responses:
+        '200':
+          description: Alive
+          content:
+            application/json:
+              example: { data: { status: alive } }
+  /health/ready:
+    get:
+      operationId: ready
+      summary: Check writable MongoDB primary
+      security: []
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              example: { data: { status: ready } }
+        '503': { $ref: '#/components/responses/Failure' }
+  /auth/register:
+    post:
+      operationId: signUp
+      summary: Create an attendee account
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '201': { $ref: '#/components/responses/Profile' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/login:
+    post:
+      operationId: login
+      summary: Verify credentials and set the HttpOnly session cookie
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '200': { $ref: '#/components/responses/Profile' }
+        '401': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody: { $ref: '#/components/requestBodies/Empty' }
+      responses:
+        '204': { description: Cookie cleared }
+        default: { $ref: '#/components/responses/Failure' }
+  /events:
+    post:
+      operationId: createEvent
+      summary: Create a public online-only event as an organiser
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+        - { $ref: '#/components/parameters/Key' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, capacity, opensAt, closesAt]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                capacity: { type: integer, minimum: 1, maximum: 1000000 }
+                opensAt: { type: string, format: date-time }
+                closesAt: { type: string, format: date-time }
+            example:
+              name: Gwalior Tech Day (synthetic)
+              capacity: 3
+              opensAt: '2027-02-01T08:00:00.000+05:30'
+              closesAt: '2027-02-01T20:00:00.000+05:30'
+      responses:
+        '201': { $ref: '#/components/responses/Event' }
+        '200': { $ref: '#/components/responses/Event' }
+        '403': { $ref: '#/components/responses/Failure' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/volunteers:
+    put:
+      operationId: addVolunteer
+      summary: Grant one user scanner access to this event as its owner
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+        - { $ref: '#/components/parameters/Event' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: { $ref: '#/components/schemas/Id' }
+            example: { userId: '66f000000000000000000002' }
+      responses:
+        '200':
+          description: Assignment exists
+          content:
+            application/json:
+              example: { data: { userId: '66f000000000000000000002', role: volunteer } }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/registrations:
+    post:
+      operationId: reserve
+      summary: Claim one seat for the current user
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Key' }
+      requestBody: { $ref: '#/components/requestBodies/Empty' }
+      responses:
+        '201': { $ref: '#/components/responses/Booking' }
+        '200': { $ref: '#/components/responses/Booking' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/scans:
+    post:
+      operationId: scan
+      summary: Record an observation as event owner or assigned volunteer
+      description: >
+        Repeat the exact body after a lost reply. A second physical scan needs
+        a fresh scanId. HTTP 200 means a decision was returned. Check decision
+        before admitting anyone. A new physical attempt can be a duplicate.
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+        - { $ref: '#/components/parameters/Event' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scanId, ticketId, capturedAt]
+              properties:
+                scanId: { $ref: '#/components/schemas/Uuid' }
+                ticketId: { $ref: '#/components/schemas/Uuid' }
+                capturedAt: { type: string, format: date-time }
+            example:
+              scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+              ticketId: 724670fb-8d37-4f61-a614-33c39fd488ec
+              capturedAt: '2027-02-01T10:00:00.000+05:30'
+      responses:
+        '200':
+          description: Committed observation or original saved decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [scanId, decision, canonical]
+                    properties:
+                      scanId: { $ref: '#/components/schemas/Uuid' }
+                      decision:
+                        type: string
+                        enum:
+                          [
+                            accepted,
+                            duplicate,
+                            invalid,
+                            wrong_event,
+                            expired,
+                            too_early,
+                            revoked,
+                            cancelled,
+                          ]
+                      canonical: { type: [string, 'null'], format: uuid }
+              example:
+                data:
+                  scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+                  decision: accepted
+                  canonical: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/summary:
+    get:
+      operationId: summary
+      summary: Read the owner's event and confirmed attendance in a snapshot
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+      responses:
+        '200':
+          description: Current confirmed counts
+          content:
+            application/json:
+              example:
+                data:
+                  {
+                    name: Gwalior Tech Day (synthetic),
+                    capacity: 3,
+                    remaining: 0,
+                    registered: 3,
+                    confirmed: 1,
+                    policy: online_only,
+                  }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: gategrid.sid }
+  schemas:
+    Id: { type: string, pattern: '^[0-9a-fA-F]{24}$' }
+    Uuid: { type: string, format: uuid, description: UUID version 4 }
+  parameters:
+    Write:
+      {
+        in: header,
+        name: X-GateGrid,
+        required: true,
+        schema: { type: string, enum: ['1'] },
+        example: '1',
+      }
+    Key:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+      example: a739f493-f4a7-4ab0-8137-f54bdbdc7b5d
+    Event:
+      in: path
+      name: event
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+      example: '66f000000000000000000001'
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [email, password]
+            properties:
+              email: { type: string, format: email, maxLength: 254 }
+              password:
+                { type: string, format: password, minLength: 15, maxLength: 128, writeOnly: true }
+    Empty:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: false }
+          example: {}
+  responses:
+    Profile:
+      description: Account ID and role
+      content:
+        application/json:
+          example: { data: { userId: '66f000000000000000000002', role: attendee } }
+    Event:
+      description: Event ID, 201 for creation or 200 on replay
+      content:
+        application/json:
+          example: { data: { eventId: '66f000000000000000000001' } }
+    Booking:
+      description: Entitlement IDs, 201 for creation or 200 on replay
+      content:
+        application/json:
+          example:
+            {
+              data:
+                {
+                  registrationId: '66f000000000000000000003',
+                  ticketId: 724670fb-8d37-4f61-a614-33c39fd488ec,
+                },
+            }
+    Failure:
+      description: Request error with a stable code and correlation ID
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, requestId]
+                properties:
+                  code: { type: string }
+                  requestId: { $ref: '#/components/schemas/Uuid' }
+          examples:
+            validation:
+              {
+                value:
+                  {
+                    error: { code: INVALID_INPUT, requestId: a98c8888-57b9-4028-b15d-474f2da98542 },
+                  },
+              }
+            capacity:
+              {
+                value:
+                  { error: { code: SOLD_OUT, requestId: a98c8888-57b9-4028-b15d-474f2da98542 } },
+              }
+            conflict:
+              {
+                value:
+                  {
+                    error:
+                      { code: SCAN_ID_REUSED, requestId: a98c8888-57b9-4028-b15d-474f2da98542 },
+                  },
+              }
+            unavailable:
+              {
+                value:
+                  {
+                    error:
+                      {
+                        code: DATABASE_UNAVAILABLE,
+                        requestId: a98c8888-57b9-4028-b15d-474f2da98542,
+                      },
+                  },
+              }

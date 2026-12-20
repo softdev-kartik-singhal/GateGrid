@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+### Phase 1 · Online ticketing
+
+- Added scrypt password storage, revocable cookie sessions, event ownership and volunteer-scoped scanning.
+- Coupled capacity reservation, registration and ticket issuance in a transaction. Added stable event and booking keys.
+- Preserved accepted, duplicate and rejected scan observations with safe retries and an owner-only summary.
+- Added local synthetic seeding, a reproducible 50-client race, failure injection, sanitized evidence, API examples and interview notes.
+
+### Phase 0 · Foundation
+
+- Established a strict TypeScript npm workspace, formatting, linting, a compiled server entry point and GitHub Actions.
+- Added replica set helpers for native MongoDB and Docker Compose, validated environment settings, structured logging, health checks and graceful shutdown.
+- Documented the architecture, data model, roadmap and engineering conventions.

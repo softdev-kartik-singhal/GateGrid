@@ -1,0 +1,55 @@
+# VS Code REST Client. Enable its cookie jar. Use local synthetic data only.
+# Run npm run seed, then set eventId to the printed identifier below.
+# Launch the editor with SEED_ORGANISER_PASSWORD in its environment.
+@base = http://127.0.0.1:4100/api/v1
+@eventId = REPLACE_WITH_SEEDED_EVENT_ID
+
+### Liveness
+GET {{base}}/health/live
+
+### Readiness
+GET {{base}}/health/ready
+
+### Sign in with the seeded organiser
+POST {{base}}/auth/login
+Content-Type: application/json
+X-GateGrid: 1
+
+{
+  "email": "organiser@gategrid.example",
+  "password": "{{$processEnv SEED_ORGANISER_PASSWORD}}"
+}
+
+### Check the two seeded registrations
+GET {{base}}/events/{{eventId}}/summary
+
+### Register this account for the last seat. Repeat to verify a 200 replay.
+# @name booking
+POST {{base}}/events/{{eventId}}/registrations
+Content-Type: application/json
+X-GateGrid: 1
+Idempotency-Key: 095fab64-7953-49e2-9205-cd18d12fe21a
+
+{}
+
+### Replace capturedAt with a current ISO timestamp before the first attempt.
+# Repeat unchanged for replay. Change only scanId for a second physical scan.
+POST {{base}}/events/{{eventId}}/scans
+Content-Type: application/json
+X-GateGrid: 1
+
+{
+  "ticketId": "{{booking.response.body.$.data.ticketId}}",
+  "scanId": "3845b06d-146f-41f1-80fc-f60a59d3bd11",
+  "capturedAt": "2027-01-01T10:00:00.000Z"
+}
+
+### Verify registered 3 and confirmed 1 after the scan
+GET {{base}}/events/{{eventId}}/summary
+
+### Revoke this login
+POST {{base}}/auth/logout
+Content-Type: application/json
+X-GateGrid: 1
+
+{}
