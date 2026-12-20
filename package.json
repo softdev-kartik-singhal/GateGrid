@@ -12,7 +12,6 @@
     "dev": "node --env-file-if-exists=.env --watch --import tsx apps/api/src/server.ts",
     "start": "node --env-file-if-exists=.env apps/api/dist/server.js",
     "seed": "node --env-file-if-exists=.env --import tsx apps/api/scripts/seed.ts",
-    "db:local": "node --import tsx apps/api/scripts/local-db.ts",
     "build": "tsc -p apps/api/tsconfig.build.json && npm run build -w @gategrid/web",
     "typecheck": "tsc -p apps/api --noEmit && tsc -p apps/web --noEmit",
     "lint": "eslint . --max-warnings 0",

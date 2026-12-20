@@ -1,6 +1,6 @@
 # Phase 0 · The service boundary
 
-**Walkthrough.** Start a private local replica and the Express server. Node loads validated configuration, connects, checks for a writable replica primary and builds indexes before listening. Each API request receives a random correlation ID. Try GET /api/v1/health/live and /api/v1/health/ready. Stop the local database after startup. Liveness still answers. Readiness should report 503. Restore the database and verify recovery. The automated negative test injects a failed readiness check.
+**Walkthrough.** Start the Express server with an Atlas connection. Node loads validated configuration, connects, checks for a writable replica primary and builds indexes before listening. Each API request receives a random correlation ID. Try GET /api/v1/health/live and /api/v1/health/ready. If connectivity fails, liveness still answers while readiness should report 503. The automated negative test injects a failed readiness check.
 
 **Beginner — why TypeScript and Zod?** TypeScript catches mistakes in code before execution. A JSON request or an environment variable arrives at runtime. Zod checks these boundaries and rejects unexpected values. The compiled API runs on Node.
 

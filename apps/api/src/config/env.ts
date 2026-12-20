@@ -10,23 +10,42 @@ const environment = z.object({
       return url.origin === value && ['http:', 'https:'].includes(url.protocol);
     })
     .default('http://127.0.0.1:4100'),
-  MONGODB_URI: z
-    .string()
-    .regex(/^mongodb(\+srv)?:\/\//)
-    .default('mongodb://127.0.0.1:27018/gategrid?replicaSet=rs0&directConnection=true'),
 });
 
-export function readEnv(input: NodeJS.ProcessEnv = process.env) {
+export function readHttpEnv(input: NodeJS.ProcessEnv) {
   const result = environment.safeParse(input);
-  if (!result.success)
-    throw new Error('Invalid environment. Check PORT, NODE_ENV, APP_ORIGIN and MONGODB_URI.');
-  const env = result.data;
-  if (
-    env.NODE_ENV === 'production' &&
-    (!env.APP_ORIGIN.startsWith('https://') || !input.MONGODB_URI)
-  ) {
-    throw new Error('Production requires explicit MongoDB configuration and an HTTPS origin.');
-  }
-  return env;
+  if (!result.success) throw new Error('Invalid environment. Check NODE_ENV, PORT and APP_ORIGIN.');
+  if (result.data.NODE_ENV === 'production' && !result.data.APP_ORIGIN.startsWith('https://'))
+    throw new Error('Production requires an HTTPS origin.');
+  return result.data;
 }
-export type Config = ReturnType<typeof readEnv>;
+
+// Keep the URI out of the Express config and never include driver input in validation errors.
+export function readEnv(input: NodeJS.ProcessEnv = process.env) {
+  const http = readHttpEnv(input);
+  const uri = input.MONGODB_URI;
+  const invalid = new Error('Set MONGODB_URI to a valid MongoDB Atlas SRV URI for gategrid.');
+  if (!uri || !URL.canParse(uri)) throw invalid;
+  const parsed = new URL(uri);
+  if (
+    parsed.protocol !== 'mongodb+srv:' ||
+    !parsed.hostname.endsWith('.mongodb.net') ||
+    !parsed.username ||
+    !parsed.password ||
+    parsed.port ||
+    parsed.hash ||
+    !['', '/', '/gategrid'].includes(parsed.pathname)
+  )
+    throw invalid;
+  for (const [key, value] of parsed.searchParams) {
+    const option = key.toLowerCase();
+    if (
+      (['tls', 'ssl'].includes(option) && value !== 'true') ||
+      ['tlsinsecure', 'tlsallowinvalidcertificates', 'tlsallowinvalidhostnames'].includes(option)
+    )
+      throw invalid;
+  }
+  parsed.pathname = '/gategrid';
+  return { ...http, MONGODB_URI: parsed.href };
+}
+export type Config = ReturnType<typeof readHttpEnv>;

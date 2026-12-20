@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Atlas cutover
+
+- Runtime configuration now requires a MongoDB Atlas SRV URI and the gategrid database. Local connection fallback and the persistent local launcher were removed. Isolated CI databases remain independent. Browser storage still protects provisional offline scans.
+- Migrated application records into an empty destination transactionally, compared the filtered records before and after commit and excluded sessions, temporary scanner state, verification and recovery links. The old volume is preserved and stopped.
+- Verified API readiness, existing organiser authentication, event listing, attendance report and logout with the local database stopped. Reauthenticate after migration. Do not rerun the seed to restore accounts.
+
 ## Phase 6 · Live operations
 
 - Added the owner-only live dashboard, rolling one-hour timeline, registration and attendance metrics, gate breakdown, recent scans, scanner last-seen and event queue estimates, in-page notifications and CSV export. See the [preview](docs/screenshots/analytics.png), [design](docs/decisions/0005-operations.md) and [interview guide](docs/interviews/phase-6.md).

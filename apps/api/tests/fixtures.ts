@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll } from 'vitest';
 import { createApp } from '../src/app.js';
-import { readEnv } from '../src/config/env.js';
+import { readHttpEnv } from '../src/config/env.js';
 import { User } from '../src/features/auth/models.js';
 import { hashPassword, startSession } from '../src/features/auth/service.js';
 import { sessionName } from '../src/features/auth/routes.js';
@@ -13,7 +13,7 @@ import { testDatabase } from './database.js';
 
 export function apiFixture(mail?: Mailer) {
   testDatabase();
-  const server = createServer(createApp(readEnv({ NODE_ENV: 'test' }), undefined, mail));
+  const server = createServer(createApp(readHttpEnv({ NODE_ENV: 'test' }), undefined, mail));
   beforeAll(async () => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');

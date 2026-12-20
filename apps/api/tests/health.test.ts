@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { readEnv } from '../src/config/env.js';
+import { readHttpEnv } from '../src/config/env.js';
 import { testDatabase } from './database.js';
 
-const config = readEnv({ NODE_ENV: 'test' });
+const config = readHttpEnv({ NODE_ENV: 'test' });
 describe('foundation', () => {
   testDatabase();
   it('answers liveness independently and marks a lost database unavailable', async () => {
@@ -25,7 +25,7 @@ describe('foundation', () => {
       ['https://localhost:4100', true],
       ['http://example.test', true],
     ] as const) {
-      const app = createApp(readEnv({ NODE_ENV: 'test', APP_ORIGIN: origin }));
+      const app = createApp(readHttpEnv({ NODE_ENV: 'test', APP_ORIGIN: origin }));
       const response = await request(app).get('/api/v1/health/live').expect(200);
       const policy = response.headers['content-security-policy'];
       expect(policy).toContain("script-src 'self'");
@@ -38,7 +38,7 @@ describe('foundation', () => {
       .expect(200, { data: { status: 'ready' } });
   });
   it('rejects unsafe production config and invalid ports', () => {
-    expect(() => readEnv({ NODE_ENV: 'production' })).toThrow();
-    expect(() => readEnv({ PORT: '-1' })).toThrow();
+    expect(() => readHttpEnv({ NODE_ENV: 'production' })).toThrow();
+    expect(() => readHttpEnv({ PORT: '-1' })).toThrow();
   });
 });

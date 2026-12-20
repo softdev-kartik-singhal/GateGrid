@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Required Atlas for runtime and opt-in development seeding. Removed local runtime defaults and separated test fixture configuration from database credentials.
+
 ### Phase 6 · Live operations
 
 - Added event dashboards, a rolling attendance timeline, scanner status, in-app notifications and event and gate CSV exports.

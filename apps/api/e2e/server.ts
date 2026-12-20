@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
-import { readEnv } from '../src/config/env.js';
+import { readHttpEnv } from '../src/config/env.js';
 import { connectDatabase } from '../src/config/database.js';
 import { seedSample, seedCalendar } from '../scripts/sample.js';
 import { unusedPort } from '../scripts/replica.js';
@@ -27,7 +27,7 @@ export function browserFixture() {
     await seedSample(password);
     await seedCalendar();
     const app = createApp(
-      readEnv({ NODE_ENV: 'test', APP_ORIGIN: base }),
+      readHttpEnv({ NODE_ENV: 'test', APP_ORIGIN: base }),
       undefined,
       async (_email, url) => {
         mail = url;

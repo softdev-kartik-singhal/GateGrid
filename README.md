@@ -51,16 +51,17 @@ The scanner uses browser connectivity events. A slow or unreachable API while th
 
 If Safari displays a blank tab after a server update, reload the page. Preserve site data while scans are pending. GateGrid omits the HTTPS upgrade directive only on non-production HTTP loopback origins. See [Helmet’s Safari guidance](https://helmet.js.org/#content-security-policy).
 
-With Node 22.18+ in the 22.x line or Node 24 and Docker Desktop running, use the repository root.
+Use Node 22.18+ in the 22.x line or Node 24. The running application uses MongoDB Atlas exclusively. Docker is only used for isolated tests. The browser and API still run on your machine.
+
+Create a private `.env` from `.env.example` if missing. Set `MONGODB_URI` to your Atlas SRV connection string with a database user and password. Allow the API host in Atlas network access. The API selects `gategrid` when the database name is omitted and rejects other database names, local addresses and disabled TLS. Never place the URI in frontend code, screenshots, commits or logs. Restart the server after credential changes.
 
 ```sh
 npm ci --cache .local/npm-cache
-docker compose up -d --wait mongo
 npm run build
 npm run dev
 ```
 
-Open [GateGrid on 127.0.0.1](http://127.0.0.1:4100/). Use this exact origin for browser writes. To populate a fresh database, follow the optional seed instructions below. For frontend changes run `npm run web:watch` in a second terminal and refresh the browser. Run `npm run e2e` after a build with Google Chrome installed and the replica running on 27018. It starts an isolated API with a temporary database.
+Open [GateGrid on 127.0.0.1](http://127.0.0.1:4100/). Use this exact origin for browser writes. To populate a fresh database, follow the optional seed instructions below. For frontend changes run `npm run web:watch` in a second terminal and refresh the browser.
 
 ## Rehearse private events and recovery
 
@@ -71,7 +72,7 @@ Open [GateGrid on 127.0.0.1](http://127.0.0.1:4100/). Use this exact origin for 
 
 Links expire after 15 minutes. Development writes private test messages to disk. Anyone with access to the mailbox can use a reset link. Keep it local and remove old messages when finished. No real email is sent. The production mail provider remains unconfigured.
 
-## Reproduce the race on macOS
+## Optional isolated test environment
 
 Use Node.js 22.18+ within 22.x or Node.js 24.x, npm, and either MongoDB 8 with `mongod` on PATH or Docker Compose. Run commands in the repository root. A separate MongoDB installation is unnecessary with Compose.
 
@@ -101,43 +102,29 @@ docker compose down
 
 The demo signs up and logs in the first two attendees. It provisions the 50 contenders, owner and volunteer with synthetic accounts and real server-side sessions so the race measures reservations independently of password hashing. This is a correctness test on one local replica. It establishes no throughput or physical gate guarantee. Each demo saves sanitised responses to `.local/demo.json`.
 
-## Run a persistent development API
+## Optional sample data for a fresh Atlas development database
 
-Use **one** database option on loopback port 27018. The native helper owns `.local/mongo`. Compose uses its own named volume. A standalone MongoDB process on port 27017 is left alone.
-
-```sh
-# Terminal 1, native MongoDB
-npm run db:local
-
-# Or start the container in the background
-docker compose up -d --wait mongo
-```
-
-In another terminal, start the API after the primary is ready. The defaults work without a file. To configure seeding, copy the example once and fill the optional password with a unique locally generated value. Never commit the resulting file.
+Skip seeding an existing migrated database. For a new development database only, set `SEED_ORGANISER_PASSWORD` in the ignored file and run the following explicit write.
 
 ```sh
-cp -n .env.example .env
-# After setting SEED_ORGANISER_PASSWORD in .env
-npm run seed
-npm run build
-npm run dev
+GATEGRID_SEED_ATLAS=1 npm run seed
 ```
 
-The seed creates `organiser@gategrid.example`, a fictional Gwalior Tech Summit lasting 24 hours, two registered attendees and six additional fictional listings. Reruns reuse the open sample and verify the original password. The seed refuses to promote existing accounts and only runs with the default development database. You can omit seeding entirely for the automated demo.
+The seed creates `organiser@gategrid.example`, a fictional Gwalior Tech Summit lasting 24 hours, two registered attendees and six additional fictional listings. Reruns reuse the open sample and verify the original password. The seed refuses to promote existing accounts and requires explicit development opt-in. You can omit seeding entirely for the automated demo.
 
 ```sh
 curl -i http://127.0.0.1:4100/api/v1/health/live
 curl -i http://127.0.0.1:4100/api/v1/health/ready
 ```
 
-For a compiled run use `npm run build` then `npm start` instead of the watcher. Stop Node and the native helper with Ctrl+C. Use `docker compose down` for Compose. Health is public. All protected routes use a session cookie. Import [OpenAPI](docs/api/openapi.yaml) in Postman or use [the HTTP collection](docs/api/gategrid.http). Set example event windows to include the demonstration time.
+For a compiled run use `npm run build` then `npm start` instead of the watcher. Stop Node with Ctrl+C. Health is public. All protected routes use a session cookie. Import [OpenAPI](docs/api/openapi.yaml) in Postman or use [the HTTP collection](docs/api/gategrid.http). Set example event windows to include the demonstration time.
 
 | Setting                 | Purpose                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | NODE_ENV                | development by default. Production also requires an explicit database URI and HTTPS origin |
 | PORT                    | API on 127.0.0.1, defaults to 4100                                                         |
 | APP_ORIGIN              | Exact same-origin browser scheme, host and port. Defaults to http://127.0.0.1:4100         |
-| MONGODB_URI             | Local replica defaults from [.env.example](.env.example). Treat hosted strings as secrets  |
+| MONGODB_URI             | Required Atlas SRV connection for the gategrid database. No fallback                       |
 | SEED_ORGANISER_PASSWORD | Optional seed input only. Use 15–128 characters, preferably random                         |
 | GATEGRID_TEST_COMPOSE   | Set to 1 in the shell to run tests against the local Compose replica                       |
 
@@ -161,6 +148,8 @@ For a compiled run use `npm run build` then `npm start` instead of the watcher. 
 
 ## Verify a change
 
+Integration tests and the browser suite use disposable databases, never the configured Atlas URI. GitHub Actions runs the complete suite on its own runner. Local browser tests require Chrome and the test replica on port 27018.
+
 ```sh
 npm run check
 npm test -- --reporter=verbose
@@ -172,4 +161,4 @@ The check runs Prettier, ESLint, strict TypeScript, build and Vitest/Supertest. 
 
 ## Boundaries
 
-This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, physical device verification, multi-server live updates and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.
+This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, physical device verification, multi-server live updates and deployment hardening remain unfinished. The API requires Atlas connectivity. Use dedicated database permissions, restrict network access and rotate exposed credentials. Offline scanning still uses browser storage for provisional observations. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.

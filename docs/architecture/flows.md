@@ -191,8 +191,9 @@ sequenceDiagram
 ```mermaid
 flowchart TB
   subgraph Local
-    Host[Express API and Vite build on loopback 4100] --> Native[Native replica OR Docker published on loopback 27018]
+    Host[Express API and Vite build on loopback 4100]
   end
+  Host -->|Authenticated TLS| Atlas[(MongoDB Atlas gategrid)]
   subgraph Future
     Browser[Phone or laptop] --> TLS[HTTPS same-origin reverse proxy]
     TLS --> Web[React static assets]
@@ -202,7 +203,7 @@ flowchart TB
   end
 ```
 
-Only local development is configured. Production requires secrets management, database authentication, a proxy and trusted origin policy, cross-instance rate limiting, monitoring, backups, recovery testing and explicit publication permission.
+Atlas hosts the database. The API and web application remain on loopback. Production requires secrets management, database authentication, a proxy and trusted origin policy, cross-instance rate limiting, monitoring, backups, recovery testing and explicit publication permission.
 
 ## Event lifecycle
 

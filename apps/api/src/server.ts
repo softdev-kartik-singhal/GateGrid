@@ -8,9 +8,9 @@ import { readEnv } from './config/env.js';
 
 const logger = pino();
 async function start() {
-  const config = readEnv();
+  const { MONGODB_URI, ...config } = readEnv();
   const app = createApp(config);
-  await connectDatabase(config.MONGODB_URI);
+  await connectDatabase(MONGODB_URI);
   const server = app.listen(config.PORT, '127.0.0.1');
   const live = attachLive(server, app, config.APP_ORIGIN);
   await once(server, 'listening');
