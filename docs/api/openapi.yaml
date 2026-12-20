@@ -273,7 +273,51 @@ paths:
                 data:
                   - id: '66f000000000000000000001'
                     name: Campus meeting
+                    policy: provisional
                     gates: [{ id: main, name: Main entrance }]
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/roster:
+    post:
+      operationId: prepareRoster
+      summary: Bind the volunteer session and issue an open event snapshot for a permitted gate
+      description: Requires provisional entry. Expires in at most 15 minutes. More than 5000 eligible tickets returns 409.
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gateId]
+              properties:
+                gateId: { $ref: '#/components/schemas/GateId' }
+            example: { gateId: main }
+      responses:
+        '200':
+          description: Times are Unix milliseconds. Each hash is SHA-256 of roster UUID, colon and lowercase ticket UUID.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, eventId, gateId, operator, issued, expires, hashes]
+                    properties:
+                      id: { $ref: '#/components/schemas/Uuid' }
+                      eventId: { $ref: '#/components/schemas/Id' }
+                      operator: { $ref: '#/components/schemas/Id' }
+                      gateId: { $ref: '#/components/schemas/GateId' }
+                      issued: { type: integer }
+                      expires: { type: integer }
+                      hashes:
+                        type: array
+                        maxItems: 5000
+                        items: { type: string, pattern: '^[a-f0-9]{64}$' }
         default: { $ref: '#/components/responses/Failure' }
   /events/{event}/team:
     parameters:
@@ -288,6 +332,7 @@ paths:
             application/json:
               example:
                 data:
+                  policy: provisional
                   gates: [{ id: main, name: Main entrance }]
                   members:
                     - { id: '66f000000000000000000003', email: staff@example.org, gateId: main }
@@ -304,6 +349,12 @@ paths:
           application/json:
             schema:
               oneOf:
+                - type: object
+                  required: [action, policy]
+                  additionalProperties: false
+                  properties:
+                    action: { const: policy }
+                    policy: { type: string, enum: [online_only, provisional] }
                 - type: object
                   required: [action, name]
                   additionalProperties: false
@@ -332,7 +383,7 @@ paths:
             example: { action: assign, email: staff@example.org, gateId: main }
       responses:
         '200':
-          description: The data object contains added, assigned, removed or revoked set to true
+          description: The data object contains the updated policy or a true added, assigned, removed or revoked flag
         default: { $ref: '#/components/responses/Failure' }
   /events/{event}/volunteers:
     put:

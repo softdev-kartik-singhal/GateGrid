@@ -2,7 +2,7 @@
 
 ## 1. System boundary
 
-Solid links are the online prototype. Dashed links are planned.
+Solid links are implemented. Dashed links are planned.
 
 ```mermaid
 flowchart LR
@@ -14,8 +14,9 @@ flowchart LR
   Reg --> DB
   Admit --> DB
   Scanner[Online camera or manual input] --> API
-  PWA[Future offline scanner] -.-> API
-  PWA -.-> Local[(IndexedDB)]
+  PWA[Offline scanner] -->|Prepare roster online| API
+  PWA --> Local[(IndexedDB)]
+  PWA --> Shell[Service worker and static cache]
   API -.-> Socket[Future Socket.IO]
   Socket -.-> Staff[Future organiser dashboard]
   Staff -.-> API
@@ -116,7 +117,7 @@ sequenceDiagram
 
 The session ID identifies an online client. It supplies no proof of physical device identity. The first volunteer scan acquires a four-hour session lease inside the transaction. Owners can scan from multiple sessions. See [online scanning](../decisions/0002-scanning.md).
 
-## 7. Offline check-in · planned
+## 7. Offline check-in · provisional
 
 ```mermaid
 flowchart TD

@@ -1,5 +1,12 @@
 # GateGrid progress
 
+## Phase 4 · Provisional offline check-in
+
+- Added an opt-in policy and a gate roster limited to 15 minutes and 5,000 eligible tickets. The scanner now has a manifest, static cache and Dexie transaction for local usage, observation history and pending sync. See [decisions](docs/decisions/0003-offline.md) and [interview notes](docs/interviews/phase-4.md).
+- Local npm run check passed with 23 tests in nine files. All six Chrome journeys passed. Docker Compose configuration and YAML parsing passed. A synthetic outbox failure rolled back all three writes. Successful local admission left exactly one record in each store, persisted across reload and blocked repeats across tabs and after reconnect. MongoDB still showed an active ticket.
+- Fixed lost offline access during reload by deferring offline session queries and checking reachability before clearing access on recovery. Chrome simulated missing roster data and expiry, checked the 390px layout and confirmed that the static cache excludes API traffic.
+- Phone installation, a full OS restart, actual browser eviction and cross-device reconciliation remain untested. Cleared browser data can permanently lose pending scans. Use fictional rehearsals only. Phase 5 will handle idempotent upload, recovery and conflict review.
+
 ## Phase 3 · Online tickets and gate operations
 
 - Added QR passes, local PDF export, manual and camera input, owner gate management, volunteer session binding and individual revocation. See [design](docs/decisions/0002-scanning.md) and [interview exercises](docs/interviews/phase-3.md).

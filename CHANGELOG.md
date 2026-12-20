@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 4 · Local durability
+
+- Added owner opt-in for provisional entry, session-limited roster snapshots and a scanner service worker.
+- Added Dexie storage for local ticket checks, pending counts and atomic provisional admissions. Reconnection locks the roster and preserves the queue for Phase 5.
+
 ### Phase 3 · Online gate operations
 
 - Added QR tickets, browser-generated PDFs, camera and manual scanning with same-request retries.

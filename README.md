@@ -6,7 +6,7 @@ A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Phase 3 · Online ticket scanning.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+**Phase 4 · Provisional offline check-in.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
 
 ![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
 
@@ -19,7 +19,19 @@ At a crowded campus event, two volunteers can scan copies of the same ticket. Th
 3. As the organiser or assigned volunteer, open the [scanner](http://127.0.0.1:4100/scanner), select the event and gate, then start the camera or paste the ticket ID. Only admit on an accepted response. If the connection drops, retry on the same screen.
 4. Start a new scan with the same ticket to see a duplicate. Revoking a different active ticket blocks entry while preserving its seat and registration.
 
-The scanner requires a live API. Camera frames stay in the browser. [Mobile scanner](docs/screenshots/scanner.png) · [Session binding](docs/decisions/0002-scanning.md) · [Interview walkthrough](docs/interviews/phase-3.md)
+Confirmed admission requires a live API. Camera frames stay in the browser. [Mobile scanner](docs/screenshots/scanner.png) · [Session binding](docs/decisions/0002-scanning.md) · [Interview walkthrough](docs/interviews/phase-3.md)
+
+## Rehearse an outage in Chrome
+
+Use fictional tickets and a dedicated browser profile. **Pending entries stay on this device.** Server reconciliation is scheduled for Phase 5. Clearing site data can destroy the only copy.
+
+1. Reserve a ticket for an open event in a separate attendee profile. Keep the ID handy.
+2. As organiser, open **Organise → Gates & volunteers → Enable provisional entry**. Events start online only.
+3. Open the scanner, select the gate and choose **Prepare offline scanner**. Wait for the expiry time. The manifest supports installation through the browser. Use localhost or HTTPS.
+4. In Chrome DevTools, select **Network → Offline**. Refresh the scanner. Enter the ticket ID and look for the amber provisional result and pending count. Reload and try again to see a local duplicate.
+5. Restore connectivity. Reconnection or a new online scan locks the snapshot. Prepare again for another outage. A new snapshot preserves pending scans.
+
+The scanner uses browser connectivity events. A slow or unreachable API while the browser reports online can leave a request unresolved. Hold entry and retry that request. Disconnected scanners cannot see one another's admissions or later cancellations. [Design choices](docs/decisions/0003-offline.md) · [Interview exercises](docs/interviews/phase-4.md)
 
 ## Start the web application
 
@@ -118,7 +130,7 @@ For a compiled run use `npm run build` then `npm start` instead of the watcher. 
 - Express 5 routes under `/api/v1` attach request IDs, enforce JSON, validate unsafe requests and delegate to feature services. Public registration creates attendees. An organiser can create events. Each owner can appoint volunteers and inspect summaries.
 - A conditional write decrements a positive seat count. A transaction commits both dependent records with the decrement. An event-scoped idempotency key and a separate attendee index prevent retry and double-booking errors.
 - A ticket has one opaque UUID. Each physical scan has a different UUID. A transaction claims the ticket and writes the observation. A distinct repeat is recorded as a duplicate. A matching retry returns the original decision. The owner summary counts checked-in tickets using a consistent snapshot.
-- A server commit determines the canonical observation. An offline device cannot establish another device’s latest state during a partition. Future provisional admissions will need reconciliation.
+- A server commit determines the canonical observation. An offline device cannot establish another device’s latest state during a partition. Provisional admissions still need reconciliation.
 
 ## Stack and navigation
 
