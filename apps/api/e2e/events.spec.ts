@@ -269,3 +269,91 @@ test('a downloaded ticket and a simulated camera use the same opaque ID as manua
     await attendee.close();
   }
 });
+
+test('offline scanner survives reload, rolls back failed persistence and blocks repeats and expiry', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const { Event } = await import('../src/features/events/models.js');
+  const { Ticket } = await import('../src/features/registrations/models.js');
+  const event = await Event.findOne({ name: 'Gwalior Tech Summit' }).orFail();
+  const ticket = await Ticket.findOne({ event: event._id, status: 'active' }).orFail();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto(base + '/login');
+  await page.getByLabel('Email address').fill(organiserEmail);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const row = page.locator('article').filter({ hasText: event.name });
+  await row.getByText(/Gates & volunteers/).click();
+  await row.getByText('Enable provisional entry').click();
+  await expect(row.getByText('Require online entry')).toBeVisible();
+  await row.getByText('Open scanner').click();
+  await page.getByText('Prepare offline scanner').click();
+  await expect(page.getByText(/Roster valid until/)).toBeVisible({ timeout: 18000 });
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Offline · Provisional only')).toBeVisible();
+  const submit = async (id: string) => {
+    await page.getByLabel('Manual ticket ID').fill(id);
+    await page.getByText('Check ticket', { exact: true }).click();
+  };
+  await submit(randomUUID());
+  await expect(page.getByText('Ticket absent from roster')).toBeVisible();
+  await page.getByText('Next ticket').click();
+  await page.evaluate(`const original=IDBObjectStore.prototype.add;
+ IDBObjectStore.prototype.add=function(...args){
+ if(this.name==='outbox'){this.transaction.abort();throw new DOMException('Full','QuotaExceededError')}
+ return original.apply(this,args);
+ }`);
+  await submit(ticket.ticketId);
+  await expect(page.getByText('Could not save scan')).toBeVisible();
+  const counts = () =>
+    page.evaluate<number[]>(`new Promise(resolve=>{
+ const request=indexedDB.open('gategrid');
+ request.onsuccess=()=>{
+ const names=['used','observations','outbox'];
+ const tx=request.result.transaction(names);
+ const queries=names.map(n=>tx.objectStore(n).count());
+ tx.oncomplete=()=>{request.result.close();resolve(queries.map(q=>q.result))};
+ }})`);
+  expect(await counts()).toEqual([0, 0, 0]);
+  await page.reload();
+  const second = await page.context().newPage();
+  await second.goto(page.url());
+  await second.getByLabel('Manual ticket ID').fill(ticket.ticketId);
+  await submit(ticket.ticketId.toUpperCase());
+  await expect(page.getByText('Provisional entry', { exact: true })).toBeVisible();
+  await expect(page.getByText(/1 pending sync/)).toBeVisible();
+  await second.getByText('Check ticket', { exact: true }).click();
+  await expect(second.getByText('Already scanned on this device')).toBeVisible();
+  await second.close();
+  expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
+    390,
+  );
+  expect(
+    await page.evaluate<boolean>(
+      `(async()=>{for(const key of await caches.keys()){const cache=await caches.open(key); if((await cache.keys()).some(req=>new URL(req.url).pathname.startsWith('/api/')))return false}return true})()`,
+    ),
+  ).toBe(true);
+  expect(await counts()).toEqual([1, 1, 1]);
+  await page.reload();
+  await expect(page.getByText('Offline · Provisional only')).toBeVisible();
+  await submit(ticket.ticketId);
+  await expect(page.getByText('Already scanned on this device')).toBeVisible();
+  await page.getByText('Next ticket').click();
+  await page.clock.setFixedTime(new Date(Date.now() + 16 * 60000));
+  await expect(page.getByText(/Roster expired/)).toBeVisible();
+  await expect(page.getByText('Start camera')).toBeDisabled();
+  await page.evaluate(`new Promise(resolve=>{
+    const req=indexedDB.open('gategrid');
+    req.onsuccess=()=>{const tx=req.result.transaction('roster','readwrite');tx.objectStore('roster').clear();tx.oncomplete=()=>{req.result.close();resolve(true)}}})`);
+  await page.reload();
+  await expect(page.getByText(/No prepared roster/)).toBeVisible();
+  await expect(page.getByLabel('Manual ticket ID')).toHaveCount(0);
+  await page.context().setOffline(false);
+  await expect(page.getByText('Online validation required')).toBeVisible();
+  await submit(ticket.ticketId);
+  await expect(page.getByText('Already scanned on this device')).toBeVisible();
+  expect(await counts()).toEqual([1, 1, 1]);
+  expect((await Ticket.findById(ticket._id).orFail()).status).toBe('active');
+});

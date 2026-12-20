@@ -805,3 +805,10 @@ summary {
     font-size: 12px;
   }
 }
+.decision.provisional {
+  background: #ffd277;
+  color: #372300;
+}
+.scanner .muted {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,29 @@
+const files = __FILES__;
+const version = 'gategrid-shell-__VERSION__';
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(files)));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('gategrid-shell-') && key !== version) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const scanner = request.mode === 'navigate' && url.pathname === '/scanner';
+  if (!scanner && (!files.includes(url.pathname) || url.search)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(version);
+    if (scanner) {
+      try { return await fetch(request); }
+      catch { return await cache.match('/index.html') || Response.error(); }
+    }
+    return await cache.match(request) || fetch(request);
+  })());
+});

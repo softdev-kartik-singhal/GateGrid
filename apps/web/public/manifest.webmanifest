@@ -1,0 +1,13 @@
+{
+  "name": "GateGrid Scanner",
+  "short_name": "GateGrid",
+  "start_url": "/scanner",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1947d9",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

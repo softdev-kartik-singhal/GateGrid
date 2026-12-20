@@ -1,3 +1,18 @@
+import {
+  useStorage,
+  prepareShell,
+  beginPreparation,
+  saveRoster,
+  observe,
+  pendingTicket,
+  currentRoster,
+  lockRoster,
+  usable,
+  type Snapshot,
+  type Attempt,
+  type Roster,
+} from './offline';
+import { Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -6,9 +21,14 @@ import { Camera } from './Camera';
 import { api, cache, useMe } from './api';
 import type { Gate } from './Team';
 
-type Assignment = { id: string; name: string; gates: Gate[] };
-type Attempt = { ticketId: string; gateId: string; scanId: string; capturedAt: string };
+type Assignment = { id: string; name: string; policy: string; gates: Gate[] };
+
 const labels = {
+  provisional: 'Provisional entry',
+  localDuplicate: 'Already scanned on this device',
+  missing: 'Ticket absent from roster',
+  unavailable: 'Offline authorisation expired',
+  storage: 'Could not save scan',
   accepted: 'Admission confirmed',
   duplicate: 'Already checked in',
   invalid: 'Unknown ticket',
@@ -21,6 +41,39 @@ const labels = {
 const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function Scanner() {
   const me = useMe();
+  const [online, connected] = useState(navigator.onLine);
+  const [, refresh] = useState(0);
+  const { roster, pending, failed } = useStorage(me.data?.userId);
+  useEffect(() => {
+    function update() {
+      connected(navigator.onLine);
+      refresh((x) => x + 1);
+    }
+    function recover() {
+      if (!online && navigator.onLine) {
+        const id = currentRoster();
+        if (id)
+          void api('health/ready')
+            .then(() => {
+              if (currentRoster() === id) lockRoster();
+            })
+            .catch(() => {
+              /* The link returned but server reachability is still unknown. */
+            });
+      }
+      update();
+    }
+    window.addEventListener('online', recover);
+    window.addEventListener('offline', update);
+    window.addEventListener('storage', update);
+    const timer = window.setInterval(update, 2000);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', recover);
+      window.removeEventListener('offline', update);
+      window.removeEventListener('storage', update);
+    };
+  }, [online]);
   const [params] = useSearchParams();
   const events = useQuery({
     queryKey: ['scanner', me.data?.userId],
@@ -29,11 +82,67 @@ export function Scanner() {
   });
   const [selected, choose] = useState(params.get('event') ?? '');
   const event = selected ? events.data?.find((e) => e.id === selected) : events.data?.[0];
+  useEffect(() => {
+    if (!online || !roster || !events.data) return;
+    const assignment = events.data.find((e) => e.id === roster.eventId);
+    if (
+      assignment?.policy !== 'provisional' ||
+      !assignment.gates.some((g) => g.id === roster.gateId) ||
+      me.data?.userId !== roster.operator
+    ) {
+      if (currentRoster() === roster.id) lockRoster();
+    }
+  }, [online, roster, events.data, me.data]);
+  const active =
+    roster && currentRoster() === roster.id && (!me.data || roster.operator === me.data.userId)
+      ? roster
+      : undefined;
+  const counter = failed ? (
+    <p role="alert">Local storage unavailable. Hold entry.</p>
+  ) : (
+    <p className="muted">
+      {pending} pending sync · {pending ? 'Saved here only. Keep browser data.' : 'No queued scans'}
+    </p>
+  );
+  if (!online && active && (!selected || selected === active.eventId)) {
+    const assigned = {
+      id: active.eventId,
+      name: active.name,
+      policy: 'provisional',
+      gates: [{ id: active.gateId, name: active.gate }],
+    };
+    return (
+      <section className="scanner">
+        <h2>Gate scanner</h2>
+        {counter}
+        <Station
+          key={active.id}
+          event={assigned}
+          events={[assigned]}
+          choose={choose}
+          online={false}
+          roster={active}
+          operator={active.operator}
+        />
+      </section>
+    );
+  }
+  if (!online && !me.data)
+    return (
+      <section className="scanner">
+        <h2>Gate scanner</h2>
+        <p role="alert">
+          {failed ? 'Local storage unavailable.' : 'No prepared roster for this event.'} Hold entry
+          and reconnect.
+        </p>
+      </section>
+    );
   if (me.isLoading) return <p>Loading…</p>;
   if (!me.data) return <Navigate to="/login?next=/scanner" replace />;
   return (
     <section className="scanner">
       <h2>Gate scanner</h2>
+      {counter}
       {events.isLoading ? (
         <p>Loading assignments…</p>
       ) : events.error ? (
@@ -55,6 +164,9 @@ export function Scanner() {
         </div>
       ) : (
         <Station
+          online={online}
+          operator={me.data.userId}
+          roster={active}
           key={event.id + event.gates.map((g) => g.id).join(',')}
           event={event}
           events={events.data ?? []}
@@ -69,42 +181,74 @@ function Station({
   event,
   events,
   choose,
+  online,
+  roster,
+  operator,
 }: {
+  online: boolean;
+  roster: Roster | undefined;
+  operator: string;
   event: Assignment;
   events: Assignment[];
   choose: (id: string) => void;
 }) {
   const [gate, select] = useState(event.gates[0]!.id);
-  const [online, connected] = useState(navigator.onLine);
+
   const [camera, show] = useState(false),
     [id, enter] = useState(''),
     [warning, warn] = useState('');
-  useEffect(() => {
-    function update() {
-      connected(navigator.onLine);
-      if (!navigator.onLine) show(false);
-    }
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
+  const prepared = roster?.eventId === event.id && roster.gateId === gate ? roster : undefined;
+  const prepare = useMutation({
+    mutationFn: async () => {
+      const generation = beginPreparation();
+      await prepareShell();
+      const snapshot = await api<Snapshot>('events/' + event.id + '/roster', { gateId: gate });
+      if (
+        snapshot.operator !== operator ||
+        snapshot.eventId !== event.id ||
+        snapshot.gateId !== gate
+      )
+        throw new Error('Assignment changed. Refresh the scanner.');
+      await saveRoster(
+        snapshot,
+        event.name,
+        event.gates.find((g) => g.id === gate)!.name,
+        generation,
+      );
+    },
+  });
   const scan = useMutation({
     networkMode: 'always',
-    mutationFn: (body: Attempt) =>
-      api<{ decision: keyof typeof labels }>('events/' + event.id + '/scans', body),
+    mutationFn: async (body: Attempt): Promise<{ decision: keyof typeof labels }> => {
+      if (!online) {
+        if (!prepared) return { decision: 'unavailable' };
+        try {
+          return { decision: await observe(prepared, body) };
+        } catch {
+          return { decision: 'storage' };
+        }
+      }
+      lockRoster();
+      try {
+        if (await pendingTicket(event.id, body.ticketId)) return { decision: 'localDuplicate' };
+      } catch {
+        return { decision: 'storage' };
+      }
+      return api<{ decision: keyof typeof labels }>('events/' + event.id + '/scans', body);
+    },
     onSuccess: () => {
+      if (!online) return;
       void cache.invalidateQueries({ queryKey: ['events', 'summary', event.id] });
       void cache.invalidateQueries({ queryKey: ['tickets'] });
     },
   });
   const result = scan.data?.decision;
-  const blocked = !online || scan.isPending;
+  const ready = prepared && usable(prepared);
+  const blocked = (!online && !ready) || scan.isPending || prepare.isPending;
   function read(raw: string) {
     show(false);
-    const ticketId = raw.trim();
+    if (blocked || online !== navigator.onLine) return;
+    const ticketId = raw.trim().toLowerCase();
     if (!valid.test(ticketId)) {
       warn('Invalid ticket format. Check the ID or try another QR code.');
       return;
@@ -123,7 +267,11 @@ function Station({
       <div className="actions">
         <b className="muted">
           {online ? <Wifi /> : <WifiOff />}
-          {online ? 'Online validation required' : 'Offline · Pause entry'}
+          {online
+            ? 'Online validation required'
+            : ready
+              ? 'Offline · Provisional only'
+              : 'Offline · Pause entry'}
         </b>
       </div>
       <div className="assignments">
@@ -131,8 +279,9 @@ function Station({
           Event
           <select
             value={event.id}
-            disabled={!scan.isIdle || camera}
+            disabled={!online || !scan.isIdle || camera || prepare.isPending}
             onChange={(e) => {
+              lockRoster();
               choose(e.target.value);
             }}
           >
@@ -148,8 +297,9 @@ function Station({
           <select
             aria-label="Entry gate"
             value={gate}
-            disabled={!scan.isIdle || camera}
+            disabled={!online || !scan.isIdle || camera || prepare.isPending}
             onChange={(e) => {
+              lockRoster();
               select(e.target.value);
               enter('');
               warn('');
@@ -163,7 +313,36 @@ function Station({
           </select>
         </label>
       </div>
-      {!online && <p role="alert">No offline admissions. Reconnect before scanning.</p>}
+      {online && event.policy === 'provisional' && scan.isIdle && !camera && (
+        <>
+          <button
+            className="secondary"
+            disabled={prepare.isPending}
+            onClick={() => prepare.mutate()}
+          >
+            {prepare.isPending
+              ? 'Saving roster…'
+              : ready
+                ? 'Refresh offline roster'
+                : 'Prepare offline scanner'}
+          </button>
+          {prepare.error && <p role="alert">Preparation failed. {prepare.error.message}</p>}
+        </>
+      )}
+      {ready && (
+        <p className="muted">
+          Roster valid until {new Date(prepared.expires).toLocaleTimeString()}.{' '}
+          {online
+            ? 'An online scan or reconnection clears offline access.'
+            : 'Other devices and recent revocations are unknown.'}
+        </p>
+      )}
+      {!online && !ready && (
+        <p role="alert">
+          {prepared ? 'Roster expired or clock changed.' : 'No offline admissions.'} Reconnect
+          before scanning.
+        </p>
+      )}
       {scan.isPending ? (
         <p role="status">Checking ticket…</p>
       ) : scan.isError ? (
@@ -187,10 +366,28 @@ function Station({
         </div>
       ) : result ? (
         <>
-          <div role="status" className={'decision ' + (result === 'accepted' ? 'yes' : 'no')}>
-            {result === 'accepted' ? <CircleCheck /> : <CircleX />}
+          <div
+            role="status"
+            className={
+              'decision ' +
+              (result === 'accepted' ? 'yes' : result === 'provisional' ? 'provisional' : 'no')
+            }
+          >
+            {result === 'accepted' ? (
+              <CircleCheck />
+            ) : result === 'provisional' ? (
+              <Clock />
+            ) : (
+              <CircleX />
+            )}
             <h2>{labels[result]}</h2>
-            <b>{result === 'accepted' ? 'Admit one attendee' : 'Do not admit'}</b>
+            <b>
+              {result === 'accepted'
+                ? 'Admit one attendee'
+                : result === 'provisional'
+                  ? 'Saved locally · Awaiting review'
+                  : 'Do not admit'}
+            </b>
           </div>
           <button className="btn" onClick={() => scan.reset()}>
             Next ticket

@@ -13,7 +13,7 @@ export function Team({ id }: { id: string }) {
     [ticket, setTicket] = useState('');
   const { data, error } = useQuery({
     queryKey: ['team', id],
-    queryFn: () => api<{ gates: Gate[]; members: Member[] }>(path),
+    queryFn: () => api<{ policy: string; gates: Gate[]; members: Member[] }>(path),
   });
   const change = useMutation({
     mutationFn: (input: Record<string, string>) => api(path, input),
@@ -59,6 +59,24 @@ export function Team({ id }: { id: string }) {
           Add gate
         </button>
       </form>
+      <strong>Offline entry</strong>
+      <p>
+        Provisional scans can admit a copied or recently revoked ticket. Prepared devices can keep
+        scanning for up to 15 minutes after access changes. Pending scans stay on this device until
+        sync is implemented.
+      </p>
+      <button
+        className="secondary"
+        disabled={busy}
+        onClick={() =>
+          change.mutate({
+            action: 'policy',
+            policy: data.policy === 'provisional' ? 'online_only' : 'provisional',
+          })
+        }
+      >
+        {data.policy === 'provisional' ? 'Require online entry' : 'Enable provisional entry'}
+      </button>
       <strong>Volunteers</strong>
       <p>
         Assign an existing verified account. Assigning again releases the previous scanner session.

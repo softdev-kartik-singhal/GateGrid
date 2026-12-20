@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@tanstack/react-query": "^5.108.9",
+    "dexie": "^4.4.7",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.94.0",
     "pdf-lib": "^1.17.1",

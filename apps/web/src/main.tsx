@@ -23,7 +23,13 @@ import { Discover } from './Discover';
 
 function App() {
   const me = useMe();
-  const [dark, theme] = useState(() => localStorage.getItem('theme') === 'dark');
+  const [dark, theme] = useState(() => {
+    try {
+      return localStorage.getItem('theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const location = useLocation(),
     navigate = useNavigate();
   useEffect(() => {
@@ -31,7 +37,11 @@ function App() {
   }, [location.pathname]);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+      /* Theme stays in memory when storage is blocked. */
+    }
   }, [dark]);
   const logout = useMutation({
     mutationFn: () => api('auth/logout', {}),

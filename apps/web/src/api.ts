@@ -1,3 +1,4 @@
+import { lockRoster } from './offline';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true } },
@@ -23,6 +24,8 @@ export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: 
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {
+  OFFLINE_DISABLED: 'Offline entry requires an open event with provisional admission enabled.',
+  ROSTER_TOO_LARGE: 'Over 5,000 eligible tickets. Keep scanning online.',
   VOLUNTEER_UNAVAILABLE: 'Enter the email of a different, verified GateGrid account.',
   SCANNER_BOUND: 'A different session is bound. Ask the organiser to reassign you.',
   SCANNER_NOT_ASSIGNED: 'No scanning access for this gate. Check your assignment.',
@@ -46,6 +49,7 @@ const messages: Record<string, string> = {
   EVENT_NOT_FOUND: 'This event could not be found.',
 };
 export async function api<T>(path: string, body?: unknown, key?: string): Promise<T> {
+  if (['auth/login', 'auth/logout', 'auth/reset'].includes(path)) lockRoster();
   const response = await fetch(
     '/api/v1/' + path,
     body
@@ -60,6 +64,7 @@ export async function api<T>(path: string, body?: unknown, key?: string): Promis
         }
       : {},
   );
+  if (response.status === 401) lockRoster();
   if (response.status === 204) return undefined as T;
   if (response.status === 401 && path === 'auth/me') return null as T;
   const result = await response.json();
@@ -72,6 +77,7 @@ export async function api<T>(path: string, body?: unknown, key?: string): Promis
 export function useMe() {
   return useQuery({
     queryKey: ['me'],
+    enabled: navigator.onLine,
     queryFn: () => api<User | null>('auth/me'),
     staleTime: 30000,
   });
