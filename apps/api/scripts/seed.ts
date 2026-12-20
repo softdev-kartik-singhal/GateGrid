@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { readEnv } from '../src/config/env.js';
 import { connectDatabase } from '../src/config/database.js';
-import { seedSample } from './sample.js';
+import { seedSample, seedCalendar } from './sample.js';
 
 try {
   const config = readEnv();
@@ -15,6 +15,7 @@ try {
   }
   await connectDatabase(config.MONGODB_URI);
   const event = await seedSample(password);
+  await seedCalendar();
   console.log('Synthetic event ready. Event ID', event);
 } catch {
   console.error(

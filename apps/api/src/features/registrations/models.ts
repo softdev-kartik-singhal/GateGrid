@@ -12,6 +12,7 @@ const registrations = new Schema(
 registrations.index({ event: 1, key: 1 }, { unique: true });
 registrations.index({ event: 1, attendee: 1 }, { unique: true });
 
+registrations.index({ attendee: 1 });
 const tickets = new Schema(
   {
     ticketId: { type: String, default: () => randomUUID(), required: true, unique: true },

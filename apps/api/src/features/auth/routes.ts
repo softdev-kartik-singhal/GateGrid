@@ -21,6 +21,10 @@ export function authRoutes(secure: boolean) {
     },
   });
   const options = { httpOnly: true, sameSite: 'strict' as const, secure, path: '/' };
+  router.get('/me', async (req, res) => {
+    const { userId, role } = await currentActor(req);
+    res.json({ data: { userId, role } });
+  });
   router.post('/register', limited, async (req, res) => {
     const profile = await signUp(credentials.parse(req.body));
     res.status(201).json({ data: profile });

@@ -1,3 +1,4 @@
+import { catalogue, details, filters, tickets } from './catalog.js';
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
@@ -14,6 +15,19 @@ const key = z.uuidv4().toLowerCase();
 const volunteer = z.strictObject({ userId: objectId });
 const empty = z.strictObject({});
 export const eventRoutes = Router();
+eventRoutes.get('/', async (req, res) => {
+  res.json({ data: await catalogue(filters.parse(req.query)) });
+});
+eventRoutes.get('/owned', async (req, res) => {
+  const actor = await currentActor(req);
+  res.json({ data: await catalogue(filters.parse(req.query), actor.userId) });
+});
+eventRoutes.get('/tickets', async (req, res) => {
+  res.json({ data: await tickets((await currentActor(req)).userId) });
+});
+eventRoutes.get('/:event', async (req, res) => {
+  res.json({ data: await details(objectId.parse(req.params.event)) });
+});
 eventRoutes.post('/', async (req, res) => {
   const result = await createEvent(
     await currentActor(req),

@@ -1,3 +1,4 @@
+import { category } from './catalog.js';
 import { z } from 'zod';
 import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { HttpError } from '../../http/errors.js';
@@ -13,6 +14,9 @@ export const timestamp = z.iso
 export const eventInput = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
+    category: category.optional(),
+    venue: z.string().trim().min(1).max(160).optional(),
+    description: z.string().trim().max(2000).optional(),
     capacity: z.number().int().min(1).max(1000000),
     opensAt: timestamp,
     closesAt: timestamp,
@@ -26,7 +30,15 @@ export async function createEvent(actor: Principal, key: string, input: Details)
   if (actor.role !== 'organiser') throw new HttpError(403, 'ORGANISER_REQUIRED');
   const owner = actor.userId;
   try {
-    const event = await Event.create({ ...input, owner, key, remaining: input.capacity });
+    const event = await Event.create({
+      ...input,
+      category: input.category ?? 'Community',
+      venue: input.venue ?? 'Venue to be announced',
+      description: input.description ?? '',
+      owner,
+      key,
+      remaining: input.capacity,
+    });
     return { data: { eventId: event.id }, replay: false };
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
@@ -34,6 +46,9 @@ export async function createEvent(actor: Principal, key: string, input: Details)
     if (!saved) throw error;
     if (
       saved.name !== input.name ||
+      saved.category !== (input.category ?? 'Community') ||
+      saved.venue !== (input.venue ?? 'Venue to be announced') ||
+      saved.description !== (input.description ?? '') ||
       saved.capacity !== input.capacity ||
       +saved.opensAt !== +input.opensAt ||
       +saved.closesAt !== +input.closesAt
