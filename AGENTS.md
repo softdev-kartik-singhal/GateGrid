@@ -1,0 +1,12 @@
+# GateGrid contributor guide
+
+Read this file and PROGRESS.md before modifying code in each session. Review ROADMAP.md and the relevant decision records. Work in the current requested phase. Kartik requested a review stop after Phase 1.
+
+- Use strict TypeScript, npm workspaces, feature modules in apps/api/src/features and versioned /api/v1 routes. Keep transport thin, validate external input with strict Zod schemas, put rules in services and constraints in MongoDB. Register models before creating indexes.
+- Use the local replica set for transaction tests. Never rely on a process mutex for correctness. Reserve capacity with a conditional update, couple dependent writes with one transaction, avoid parallel queries inside a session and keep retryable callbacks free of external side effects.
+- One registration per user per event, one ticket per registration, one canonical admission per ticket. Use stable request keys, immutable observations, event-scoped authority and server commit order. Preserve physical repeats separately from retries. Never log ticket values, request bodies, tokens, email, passwords or connection strings.
+- Future scanner work must store the observation, used marker and outbox atomically before signalling provisional success. Expiry, revocation, storage failure, stale telemetry and disconnected duplicate risk must be explicit. MongoDB owns confirmed state. Sockets only signal changes.
+- Add packages only with a written purpose. Defer app shells, workers, queue infrastructure and public endpoints without consumers. Keep everything runnable locally with fictional data. Never disclose credentials. Paid resources and deployments require explicit approval.
+- Kartik authorises incremental Git commits and normal pushes to https://github.com/softdev-kartik-singhal/GateGrid after verification. Use his configured Git identity, omit assistant co-author trailers, never add collaborators, never force-push and keep unrelated changes out of commits.
+- Run npm ci, npm run check and docker compose config -q. npm run demo runs the required race separately. Native tests require mongod on PATH. For Compose see README. Keep generated data and .env ignored. Never point tests at a real event database.
+- Update README, PROGRESS, CHANGELOG, API examples, schema, diagrams, decisions and interview material with each relevant change. Record measured outcomes and limitations. Explain the request flow, trade-offs, demonstration and next task to Kartik. Never claim an untested feature works.
