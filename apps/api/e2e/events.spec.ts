@@ -103,7 +103,7 @@ test('password recovery from a local test message', async ({ page }) => {
   await page.getByLabel('Password').fill(randomUUID());
   await page.getByText('Create account', { exact: true }).click();
   await page.getByText('Sign out').click();
-  await page.getByText('Sign in', { exact: true }).click();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByText('Forgot password?').click();
   await expect(page.getByRole('heading', { name: 'Forgot password?' })).toBeVisible();
   await page.getByLabel('Email address').fill('recover@example.test');
