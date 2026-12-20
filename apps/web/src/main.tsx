@@ -1,3 +1,4 @@
+import { useSync } from './sync';
 import { Scanner } from './Scanner';
 import { ScanLine } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
@@ -17,12 +18,14 @@ import '@fontsource-variable/inter';
 import './style.css';
 import { api, cache, useMe } from './api';
 import { Auth, Tickets, Details } from './Account';
-import { Organise } from './Organise';
+import { lazy, Suspense } from 'react';
 import { Recovery } from './Recovery';
 import { Discover } from './Discover';
 
+const Organise = lazy(async () => ({ default: (await import('./Organise')).Organise }));
 function App() {
   const me = useMe();
+  const sync = useSync(me.data?.userId);
   const [dark, theme] = useState(() => {
     try {
       return localStorage.getItem('theme') === 'dark';
@@ -113,9 +116,16 @@ function App() {
           <Route path="/events/:id" element={<Details key={location.pathname} />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/signup" element={<Auth signup />} />
-          <Route path="/scanner" element={<Scanner />} />
+          <Route path="/scanner" element={<Scanner sync={sync} />} />
           <Route path="/tickets" element={<Tickets />} />
-          <Route path="/organise" element={<Organise />} />
+          <Route
+            path="/organise"
+            element={
+              <Suspense fallback={<p>Loading events…</p>}>
+                <Organise />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Link to="/">Return to events</Link>} />
         </Routes>
       </main>

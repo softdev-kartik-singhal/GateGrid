@@ -13,7 +13,12 @@ export default defineConfig({
       enforce: 'post',
       generateBundle(_, bundle) {
         const assets = Object.keys(bundle)
-          .filter((name) => name.startsWith('assets/') && !name.startsWith('assets/pdf-'))
+          .filter(
+            (name) =>
+              name.startsWith('assets/') &&
+              !name.startsWith('assets/pdf-') &&
+              !name.startsWith('assets/Organise-'),
+          )
           .map((name) => '/' + name);
         assets.push('/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png');
         const source = readFileSync(new URL('./worker.txt', import.meta.url), 'utf8').replace(

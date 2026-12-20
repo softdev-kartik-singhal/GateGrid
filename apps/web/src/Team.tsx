@@ -62,8 +62,8 @@ export function Team({ id }: { id: string }) {
       <strong>Offline entry</strong>
       <p>
         Provisional scans can admit a copied or recently revoked ticket. Prepared devices can keep
-        scanning for up to 15 minutes after access changes. Pending scans stay on this device until
-        sync is implemented.
+        scanning for up to 15 minutes after access changes. Keep browser data until all pending
+        scans have synced.
       </p>
       <button
         className="secondary"

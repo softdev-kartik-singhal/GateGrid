@@ -1,3 +1,4 @@
+import { SyncPanel, type SyncState } from './SyncPanel';
 import {
   useStorage,
   prepareShell,
@@ -39,7 +40,7 @@ const labels = {
   cancelled: 'Ticket cancelled',
 };
 const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export function Scanner() {
+export function Scanner({ sync }: { sync: SyncState }) {
   const me = useMe();
   const [online, connected] = useState(navigator.onLine);
   const [, refresh] = useState(0);
@@ -100,9 +101,13 @@ export function Scanner() {
   const counter = failed ? (
     <p role="alert">Local storage unavailable. Hold entry.</p>
   ) : (
-    <p className="muted">
-      {pending} pending sync · {pending ? 'Saved here only. Keep browser data.' : 'No queued scans'}
-    </p>
+    <SyncPanel
+      key={me.data?.userId ?? active?.operator}
+      operator={me.data?.userId ?? active?.operator ?? ''}
+      pending={pending}
+      online={online}
+      sync={sync}
+    />
   );
   if (!online && active && (!selected || selected === active.eventId)) {
     const assigned = {
@@ -385,7 +390,7 @@ function Station({
               {result === 'accepted'
                 ? 'Admit one attendee'
                 : result === 'provisional'
-                  ? 'Saved locally · Awaiting review'
+                  ? 'Saved locally · Awaiting sync'
                   : 'Do not admit'}
             </b>
           </div>

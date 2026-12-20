@@ -1,45 +1,11 @@
-import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
-import mongoose from 'mongoose';
-import { createApp } from '../src/app.js';
-import { readEnv } from '../src/config/env.js';
-import { connectDatabase } from '../src/config/database.js';
-import { seedSample, organiserEmail, seedCalendar } from '../scripts/sample.js';
-import { unusedPort } from '../scripts/replica.js';
-
-const db = 'gategrid_test_' + randomUUID().replaceAll('-', '');
-const password = randomUUID();
-const server = createServer();
-let base: string;
-let mail = '';
-
-test.beforeAll(async () => {
-  const port = await unusedPort();
-  base = 'http://127.0.0.1:' + port;
-  await connectDatabase(
-    'mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
-  );
-  await seedSample(password);
-  await seedCalendar();
-  server.on(
-    'request',
-    createApp(readEnv({ NODE_ENV: 'test', APP_ORIGIN: base }), undefined, async (_email, url) => {
-      mail = url;
-    }),
-  );
-  server.listen(port, '127.0.0.1');
-  await once(server, 'listening');
-});
-test.afterAll(async () => {
-  server.close();
-  if (mongoose.connection.name === db) await mongoose.connection.dropDatabase();
-  await mongoose.disconnect();
-});
+import { test, expect } from '@playwright/test';
+import { organiserEmail } from '../scripts/sample.js';
+import { browserFixture } from './server.js';
+const fixture = browserFixture();
 test('mobile discovery, signup, reservation, refresh and logout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto(base);
+  await page.goto(fixture.base);
   await page.getByRole('button', { name: 'Music' }).click();
   await expect(page.locator('.card')).toHaveCount(1);
   await page.getByLabel('Search events').fill('missing');
@@ -65,9 +31,9 @@ test('mobile discovery, signup, reservation, refresh and logout', async ({ page 
   await expect(page.getByText('Welcome back')).toBeVisible();
 });
 test('organiser publishes and sees persisted capacity', async ({ page }) => {
-  await page.goto(base + '/login');
+  await page.goto(fixture.base + '/login');
   await page.getByLabel('Email address').fill(organiserEmail);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password').fill(fixture.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByText('Create event').click();
   await page.getByLabel('Event name').fill('Campus Expo');
@@ -85,9 +51,9 @@ test('organiser publishes and sees persisted capacity', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass('dark');
 });
 test('private draft, publish, verified invitation and cancellation', async ({ page, browser }) => {
-  await page.goto(base + '/login');
+  await page.goto(fixture.base + '/login');
   await page.getByLabel('Email address').fill(organiserEmail);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password').fill(fixture.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByText('Create event').click();
   await page.getByLabel('Event name').fill('Invite Lab');
@@ -108,18 +74,18 @@ test('private draft, publish, verified invitation and cancellation', async ({ pa
   const path = await row.getByRole('link').getAttribute('href');
   const guest = await browser.newPage();
   try {
-    await guest.goto(base + path);
+    await guest.goto(fixture.base + path);
     await expect(guest.getByText(/Event unavailable/)).toBeVisible();
-    await guest.goto(base + '/signup');
+    await guest.goto(fixture.base + '/signup');
     await guest.getByLabel('Email address').fill('invite@example.test');
     await guest.getByLabel('Password').fill(randomUUID());
     await guest.getByText('Create account', { exact: true }).click();
     await guest.getByText('Send verification link').click();
     await expect(guest.getByRole('status')).toContainText('verification link');
-    await guest.goto(mail);
+    await guest.goto(fixture.mail);
     await guest.getByText('Confirm email').click();
     await expect(guest.getByRole('status')).toContainText('Email verified');
-    await guest.goto(base + path);
+    await guest.goto(fixture.base + path);
     await guest.getByText('Reserve free ticket').click();
     await expect(guest.locator('code')).toBeVisible();
     await row.getByText('Cancel event').click();
@@ -132,7 +98,7 @@ test('private draft, publish, verified invitation and cancellation', async ({ pa
   }
 });
 test('password recovery from a local test message', async ({ page }) => {
-  await page.goto(base + '/signup');
+  await page.goto(fixture.base + '/signup');
   await page.getByLabel('Email address').fill('recover@example.test');
   await page.getByLabel('Password').fill(randomUUID());
   await page.getByText('Create account', { exact: true }).click();
@@ -143,7 +109,7 @@ test('password recovery from a local test message', async ({ page }) => {
   await page.getByLabel('Email address').fill('recover@example.test');
   await page.getByText('Send reset link').click();
   await expect(page.getByRole('status')).toContainText('test mailbox');
-  await page.goto(mail);
+  await page.goto(fixture.mail);
   const replacement = randomUUID();
   await page.getByLabel(/New password/).fill(replacement);
   await page.getByText('Update password').click();
@@ -161,7 +127,7 @@ test('a downloaded ticket and a simulated camera use the same opaque ID as manua
 }) => {
   const attendee = await browser.newPage({ viewport: { width: 390, height: 850 } });
   try {
-    await attendee.goto(base + '/signup');
+    await attendee.goto(fixture.base + '/signup');
     await attendee.getByLabel('Email address').fill('qr@example.test');
     await attendee.getByLabel('Password').fill(randomUUID());
     await attendee.getByRole('button', { name: 'Create account' }).click();
@@ -173,10 +139,10 @@ test('a downloaded ticket and a simulated camera use the same opaque ID as manua
     const ticket = await attendee.locator('code').innerText();
     await attendee.getByText('Send verification link').click();
     await expect(attendee.getByRole('status')).toContainText('verification link');
-    await attendee.goto(mail);
+    await attendee.goto(fixture.mail);
     await attendee.getByText('Confirm email').click();
     await expect(attendee.getByRole('status')).toContainText('Email verified');
-    await attendee.goto(base + '/tickets');
+    await attendee.goto(fixture.base + '/tickets');
     await expect(attendee.locator('.stub canvas')).toBeVisible();
     if (process.env.GATEGRID_PREVIEWS)
       await attendee.screenshot({ path: '.local/mobile-pass.png', fullPage: true });
@@ -192,9 +158,9 @@ test('a downloaded ticket and a simulated camera use the same opaque ID as manua
     expect(
       await attendee.evaluate<number>('document.documentElement.scrollWidth'),
     ).toBeLessThanOrEqual(390);
-    await page.goto(base + '/login');
+    await page.goto(fixture.base + '/login');
     await page.getByLabel('Email address').fill(organiserEmail);
-    await page.getByLabel('Password').fill(password);
+    await page.getByLabel('Password').fill(fixture.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     const row = page.locator('article').filter({ hasText: 'Gwalior Tech Summit' });
     await row.getByText(/Gates & volunteers/).click();
@@ -279,9 +245,9 @@ test('offline scanner survives reload, rolls back failed persistence and blocks 
   const event = await Event.findOne({ name: 'Gwalior Tech Summit' }).orFail();
   const ticket = await Ticket.findOne({ event: event._id, status: 'active' }).orFail();
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto(base + '/login');
+  await page.goto(fixture.base + '/login');
   await page.getByLabel('Email address').fill(organiserEmail);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password').fill(fixture.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   const row = page.locator('article').filter({ hasText: event.name });
   await row.getByText(/Gates & volunteers/).click();
@@ -354,6 +320,8 @@ test('offline scanner survives reload, rolls back failed persistence and blocks 
   await expect(page.getByText('Online validation required')).toBeVisible();
   await submit(ticket.ticketId);
   await expect(page.getByText('Already scanned on this device')).toBeVisible();
-  expect(await counts()).toEqual([1, 1, 1]);
-  expect((await Ticket.findById(ticket._id).orFail()).status).toBe('active');
+  await expect(page.getByText(/0 pending sync/)).toBeVisible();
+  await expect(page.getByText(/Last sync .*Confirmed/)).toBeVisible();
+  expect(await counts()).toEqual([1, 1, 0]);
+  expect((await Ticket.findById(ticket._id).orFail()).status).toBe('checked_in');
 });

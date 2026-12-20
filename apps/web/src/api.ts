@@ -1,3 +1,12 @@
+import { useSyncExternalStore } from 'react';
+function watchConnection(refresh: () => void) {
+  window.addEventListener('online', refresh);
+  window.addEventListener('offline', refresh);
+  return () => {
+    window.removeEventListener('online', refresh);
+    window.removeEventListener('offline', refresh);
+  };
+}
 import { lockRoster } from './offline';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 export const cache = new QueryClient({
@@ -48,13 +57,19 @@ const messages: Record<string, string> = {
   REGISTRATION_CLOSED: 'Registration has closed.',
   EVENT_NOT_FOUND: 'This event could not be found.',
 };
-export async function api<T>(path: string, body?: unknown, key?: string): Promise<T> {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  key?: string,
+  signal?: AbortSignal,
+): Promise<T> {
   if (['auth/login', 'auth/logout', 'auth/reset'].includes(path)) lockRoster();
   const response = await fetch(
     '/api/v1/' + path,
     body
       ? {
           method: 'POST',
+          ...(signal ? { signal } : {}),
           headers: {
             'Content-Type': 'application/json',
             'X-GateGrid': '1',
@@ -75,9 +90,10 @@ export async function api<T>(path: string, body?: unknown, key?: string): Promis
   return result.data;
 }
 export function useMe() {
+  const online = useSyncExternalStore(watchConnection, () => navigator.onLine);
   return useQuery({
     queryKey: ['me'],
-    enabled: navigator.onLine,
+    enabled: online,
     queryFn: () => api<User | null>('auth/me'),
     staleTime: 30000,
   });

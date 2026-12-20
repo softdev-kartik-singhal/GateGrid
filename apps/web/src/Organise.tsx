@@ -1,3 +1,4 @@
+import { Conflicts } from './Conflicts';
 import { Team } from './Team';
 import { useForm } from 'react-hook-form';
 import { useState, useRef } from 'react';
@@ -242,6 +243,7 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
           {team && <Team id={e._id} />}
         </>
       )}
+      {e.state !== 'draft' && <Conflicts id={e._id} />}
       <dialog ref={dialog} className="panel" aria-label="Cancel event">
         <div className="stack">
           <h3>Cancel {e.name}?</h3>

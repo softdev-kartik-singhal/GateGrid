@@ -812,3 +812,24 @@ summary {
 .scanner .muted {
   overflow-wrap: anywhere;
 }
+.syncPanel,
+.reviewPanel {
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.syncPanel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.scanner .syncPanel button {
+  width: auto;
+}
+.reviewRow {
+  padding: 14px;
+  border: 1px solid #8997b877;
+  border-left: 4px solid #df9622;
+  border-radius: 12px;
+}
+.reviewRow strong::first-letter {
+  text-transform: uppercase;
+}

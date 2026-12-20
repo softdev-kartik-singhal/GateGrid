@@ -12,13 +12,25 @@ export type Snapshot = {
 };
 export type Attempt = { ticketId: string; gateId: string; scanId: string; capturedAt: string };
 export type Roster = Omit<Snapshot, 'hashes'> & { name: string; gate: string; last: number };
-type RecordEntry = Attempt & { operator: string; eventId: string; rosterId: string };
+export type RecordEntry = Attempt & { operator: string; eventId: string; rosterId: string };
 class ScannerDB extends Dexie {
   roster!: Table<Roster, string>;
   eligible!: Table<{ hash: string }, string>;
   used!: Table<{ eventId: string; ticketId: string; scanId: string }, [string, string]>;
   observations!: Table<RecordEntry, string>;
   outbox!: Table<{ scanId: string; operator: string }, string>;
+  acknowledgements!: Table<
+    {
+      scanId: string;
+      operator: string;
+      eventId: string;
+      gateId: string;
+      decision: string;
+      canonical: string | null;
+      at: number;
+    },
+    string
+  >;
   constructor() {
     super('gategrid');
     this.version(1).stores({
@@ -28,9 +40,10 @@ class ScannerDB extends Dexie {
       observations: 'scanId',
       outbox: 'scanId,operator',
     });
+    this.version(2).stores({ acknowledgements: 'scanId,[operator+at]' });
   }
 }
-const db = new ScannerDB();
+export const db = new ScannerDB();
 const key = 'gategrid.activeRoster';
 export function lockRoster() {
   try {
