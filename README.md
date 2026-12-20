@@ -6,11 +6,19 @@ A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Phase 5 · Offline synchronisation and conflict review.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+**Phase 6 · Live attendance and scanner health.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
 
 ![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
 
 [Mobile preview](docs/screenshots/mobile.png) · [Browser flow and interview guide](docs/interviews/phase-2.md) · [Roadmap](ROADMAP.md)
+
+## Monitor a live event
+
+Sign in as the organiser and open **Organise → Live dashboard** on a published event. Keep the dashboard open while a second browser profile scans tickets. The dashboard shows registrations, check-in rate, capacity used, duplicate observations, conflicts, gate totals, the last hour of confirmed entries and eight recent observations.
+
+Use **Export CSV** for a fresh event and gate report. Closing the scanner changes its queue to unknown. If the live connection drops, reconnecting reloads committed totals. **Refresh totals** also works when the WebSocket is unavailable but HTTP is reachable.
+
+[Dashboard preview](docs/screenshots/analytics.png) · [Design decisions](docs/decisions/0005-operations.md) · [Interview exercises](docs/interviews/phase-6.md)
 
 ## Try online check-in
 
@@ -164,4 +172,4 @@ The check runs Prettier, ESLint, strict TypeScript, build and Vitest/Supertest. 
 
 ## Boundaries
 
-This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, physical device verification, live analytics and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.
+This prototype supports one general ticket per account per event and no re-entry. Production email, organiser onboarding, physical device verification, multi-server live updates and deployment hardening remain unfinished. The local database is unauthenticated and bound to loopback. Keep it private. Single-node replication supplies transactions without failover. The in-memory IP limiter and hot capacity counter need measurement before a campus rollout. No real event should rely solely on this prototype.

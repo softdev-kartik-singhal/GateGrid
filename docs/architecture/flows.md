@@ -19,9 +19,11 @@ flowchart LR
   Admit --> Review[Owner conflict report]
   PWA --> Local[(IndexedDB)]
   PWA --> Shell[Service worker and static cache]
-  API -.-> Socket[Future Socket.IO]
-  Socket -.-> Staff[Future organiser dashboard]
-  Staff -.-> API
+  API -->|Successful write| Socket[Socket.IO]
+  Scanner -->|Heartbeat| Socket
+  Socket -->|Station state| DB
+  Socket -->|Changed| Staff[Live owner dashboard]
+  Staff -->|Snapshot and CSV| API
 ```
 
 The API is a modular monolith. Routes parse inputs and translate service results. Services enforce policy. Unique indexes and conditional writes protect state across processes. The test harness sends parallel HTTP calls to one real server. Each transaction executes its own queries sequentially.
@@ -165,6 +167,24 @@ sequenceDiagram
 ```
 
 Commit order establishes the database winner. It cannot establish who walked in first. A duplicate online is an immediate refusal. A conflict after provisional entry requires review and cannot reverse physical entry.
+
+## Live attendance
+
+```mermaid
+sequenceDiagram
+  participant S as Scanner
+  participant API as GateGrid
+  participant D as Dashboard
+  S->>API: Submit observation
+  API->>API: Commit transaction
+  API-->>D: Event changed
+  D->>API: GET analytics
+  API-->>D: MongoDB snapshot
+  S->>API: Event queue heartbeat
+  Note over D: Disconnect masks queue estimates
+  D->>API: Reconnect and request a new snapshot
+  API-->>D: Totals and last-seen times
+```
 
 ## 10. Deployment boundary
 

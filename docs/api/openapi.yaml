@@ -628,6 +628,110 @@ paths:
                   scanId: 3368cd80-1fbc-41a4-8a4f-1670cda95cff
                   reviewedAt: '2027-02-01T04:40:00.000Z'
         default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/analytics:
+    get:
+      operationId: eventAnalytics
+      summary: Read an owner-only attendance snapshot
+      description: Twelve five-minute buckets use server receipt time. A stale scanner always has a null pending count.
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+      responses:
+        '200':
+          description: Gate totals, scanner sessions from the last day and up to eight recent observations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required:
+                      [
+                        asOf,
+                        name,
+                        capacity,
+                        registered,
+                        confirmed,
+                        duplicates,
+                        observed,
+                        reconciled,
+                        conflicts,
+                        open,
+                        gates,
+                        devices,
+                        recent,
+                        timeline,
+                      ]
+                    properties:
+                      asOf: { type: string, format: date-time }
+                      name: { type: string }
+                      capacity: { type: integer }
+                      registered: { type: integer }
+                      confirmed: { type: integer }
+                      duplicates: { type: integer }
+                      observed: { type: integer }
+                      reconciled: { type: integer }
+                      conflicts: { type: integer }
+                      open: { type: integer }
+                      gates:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { $ref: '#/components/schemas/GateId' }
+                            name: { type: string }
+                            confirmed: { type: integer }
+                            duplicates: { type: integer }
+                            observed: { type: integer }
+                            reconciled: { type: integer }
+                      timeline:
+                        type: array
+                        minItems: 12
+                        maxItems: 12
+                        items:
+                          type: object
+                          properties:
+                            from: { type: string, format: date-time }
+                            count: { type: integer }
+                      recent:
+                        type: array
+                        maxItems: 8
+                        items:
+                          type: object
+                          properties:
+                            at: { type: string, format: date-time }
+                            gate: { type: string }
+                            decision: { type: string }
+                            offline: { type: boolean }
+                      devices:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            label: { type: string, example: 'abc123' }
+                            gate: { type: string, example: Main entrance }
+                            lastSeen: { type: string, format: date-time }
+                            active: { type: boolean }
+                            pending: { type: [integer, 'null'], minimum: 0 }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/analytics.csv:
+    get:
+      operationId: exportEventAnalytics
+      summary: Download a fresh owner-only event and gate report
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+      responses:
+        '200':
+          description: UTF-8 CSV with event totals and one row per gate
+          content:
+            text/csv:
+              schema: { type: string }
+              example: |
+                Scope,Confirmed,Observations,Duplicates,Reconciled,Registered,Capacity,Conflicts,Open conflicts,Snapshot UTC
+                Event: Campus Day,2,3,1,0,3,5,0,0,2026-12-20T10:30:00.000Z
+                Gate: Main entrance,2,3,1,0,,,,,2026-12-20T10:30:00.000Z
+        default: { $ref: '#/components/responses/Failure' }
   /events/{event}/summary:
     get:
       operationId: summary

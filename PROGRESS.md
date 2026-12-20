@@ -1,5 +1,13 @@
 # GateGrid progress
 
+## Phase 6 · Live operations
+
+- Added the owner-only live dashboard, rolling one-hour timeline, registration and attendance metrics, gate breakdown, recent scans, scanner last-seen and event queue estimates, in-page notifications and CSV export. See the [preview](docs/screenshots/analytics.png), [design](docs/decisions/0005-operations.md) and [interview guide](docs/interviews/phase-6.md).
+- Socket.IO and socket.io-client share the existing HTTP server and browser session. Successful writes signal a refetch. MongoDB remains authoritative. Dexie version 3 adds an operator and event index to the pending queue.
+- Clean installation, Compose validation, formatting, lint, types, build and 29 backend tests passed. Nine browser journeys passed together and the added migration check passed separately. A test that selected the only link on a card now selects the event by name. The local watcher needed a restart after npm ci.
+- Two Chrome profiles verified changes during disconnection, recovery, stale queue masking, download and 390px layout. API checks covered report access, replay, old scans and escaped gate names. Socket tests covered cross-origin, unauthenticated and unassigned clients. The migration preserved both queued items from two events.
+- A session can span tabs. Telemetry can lag. Multi-process delivery, high-volume performance and physical device behaviour remain unverified. Phase 7 will address advanced operations including waitlists and exclusive partitions.
+
 ## Safari compatibility
 
 A temporary macOS WebKit view reproduced the blank page on 127.0.0.1. Both JavaScript and CSS failed. Omitting the CSP upgrade directive for local development HTTP restored seven event cards with no resource errors. Header coverage checks loopback HTTP, local HTTPS and non-loopback HTTP.

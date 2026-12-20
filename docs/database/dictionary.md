@@ -14,7 +14,13 @@ All documents have a generated ObjectId `_id` with a unique index. All listed fi
 | tickets · entitlement            | event → events, registration → registrations, ticketId UUID string, category general, validFrom and validUntil dates, status active, checked_in, revoked or cancelled, acceptedScanId nullable UUID string → event scan | unique ticketId and unique registration. (event,status) for attendance. Unique (event,acceptedScanId) for string claims only      | Keep through scan reconciliation and disputes                                   |
 | scans · immutable observation    | event → events, scanId and ticketId UUID strings, operator → users, client → sessions as historical ID, capturedAt and receivedAt dates, decision enum, canonical nullable UUID string → same event scan                | unique (event,scanId) for replay. Unique (event,ticketId) filtered to accepted decisions. (event,receivedAt descending) for audit | Retain through dispute and retry horizon. Never purge live idempotency evidence |
 
-Sessions and roster receipts have TTL indexes. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
+Sessions, stations and roster receipts have TTL indexes. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
+
+## Phase 6 · Scanner health
+
+**stations** stores event and client (event and session ObjectIds), gateId (string), lastSeen (server date), optional connection (Socket.IO ID) and nullable pending count (integer from zero to one million). The unique event and client index supports session upserts. The lastSeen TTL index expires reports after 24 hours. Analytics excludes older rows even before cleanup and masks counts after 45 seconds. Responses expose a short station label without connection or login identifiers.
+
+The IndexedDB version 3 upgrade populates outbox eventId from each saved observation, preserving existing scan IDs. The compound operator and eventId index supports local queue counts.
 
 ## Phase 5 · Synchronisation
 
@@ -25,7 +31,7 @@ Sessions and roster receipts have TTL indexes. Other retention periods are propo
 
 ## Browser data
 
-IndexedDB database `gategrid` version 2 is local to the browser profile and origin. Dexie manages the following stores.
+IndexedDB database `gategrid` version 3 is local to the browser profile and origin. Dexie manages the following stores.
 
 | Store        | Key                      | Contents                                                                                                           |
 | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |

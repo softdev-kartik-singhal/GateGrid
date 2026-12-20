@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 6 · Live operations
+
+- Added event dashboards, a rolling attendance timeline, scanner status, in-app notifications and event and gate CSV exports.
+- Added authenticated Socket.IO updates and periodic snapshot recovery. IndexedDB version 3 indexes pending items by operator and event.
+
 - Fixed a blank page in Safari when local HTTP scripts and styles were upgraded to HTTPS.
 
 ### Phase 5 · Reconciliation
