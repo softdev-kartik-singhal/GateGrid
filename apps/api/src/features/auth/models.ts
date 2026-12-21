@@ -14,6 +14,7 @@ const users = new Schema(
     reset: { type: link, select: false },
     verify: { type: link, select: false },
     version: { type: Number, default: 0 },
+    admin: { type: Boolean, default: false },
     verified: { type: Boolean, default: false },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['attendee', 'organiser'], required: true, default: 'attendee' },

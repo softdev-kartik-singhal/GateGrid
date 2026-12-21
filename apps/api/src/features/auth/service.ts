@@ -12,6 +12,7 @@ export const credentials = z.strictObject({
 export type Actor = {
   userId: Types.ObjectId;
   role: 'attendee' | 'organiser';
+  admin?: boolean;
   verified: boolean;
   sessionId: Types.ObjectId;
 };
@@ -77,6 +78,7 @@ export async function verifyCredentials({ email, password }: z.infer<typeof cred
     userId: user._id,
     role: user.role,
     version: user.version ?? 0,
+    admin: !!user.admin && !!user.verified,
     verified: !!user.verified,
   };
 }
@@ -93,9 +95,15 @@ export async function authenticate(token: string | undefined): Promise<Actor> {
     expiresAt: { $gt: new Date() },
   }).lean();
   if (!session) throw denied;
-  const user = await User.findById(session.user).select('role verified version').lean();
+  const user = await User.findById(session.user).select('role verified version admin').lean();
   if (!user || (user.version ?? 0) !== (session.version ?? 0)) throw denied;
-  return { userId: user._id, role: user.role, verified: !!user.verified, sessionId: session._id };
+  return {
+    userId: user._id,
+    role: user.role,
+    admin: !!user.admin && !!user.verified,
+    verified: !!user.verified,
+    sessionId: session._id,
+  };
 }
 export async function logout(actor: Actor) {
   await Session.deleteOne({ _id: actor.sessionId });

@@ -35,7 +35,12 @@ export type Ticket = {
   status: string;
   validUntil: string;
 };
-export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: string };
+export type User = {
+  admin?: boolean;
+  verified: boolean;
+  role: 'organiser' | 'attendee';
+  userId: string;
+};
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {

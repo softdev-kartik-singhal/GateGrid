@@ -22,6 +22,7 @@ import { lazy, Suspense } from 'react';
 import { Recovery } from './Recovery';
 import { Discover } from './Discover';
 
+const Admin = lazy(() => import('./Admin'));
 const Organise = lazy(async () => ({ default: (await import('./Organise')).Organise }));
 function App() {
   const me = useMe();
@@ -83,6 +84,7 @@ function App() {
               </NavLink>
             )}
             {me.data?.role === 'organiser' && <NavLink to="/organise">Organise</NavLink>}
+            {me.data?.admin && <NavLink to="/admin">Admin</NavLink>}
           </nav>
           <div className="tools">
             <button aria-label="Switch theme" onClick={() => theme(!dark)}>
@@ -123,6 +125,14 @@ function App() {
             element={
               <Suspense fallback={<p>Loading events…</p>}>
                 <Organise />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<p>Loading overview…</p>}>
+                <Admin />
               </Suspense>
             }
           />

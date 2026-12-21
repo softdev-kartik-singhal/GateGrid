@@ -1,3 +1,4 @@
+import { admin } from './features/admin/routes.js';
 import { inbox } from './features/notifications/inbox.js';
 import { fileURLToPath } from 'node:url';
 import { localMail, type Mailer } from './features/auth/links.js';
@@ -45,7 +46,7 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
   const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   app.use(express.static(web, { fallthrough: true }));
   app.get(
-    /^\/(forgot|verify|reset|events|login|signup|tickets|scanner|organise)(\/.*)?$/,
+    /^\/(forgot|verify|reset|events|login|signup|tickets|scanner|organise|admin)(\/.*)?$/,
     (_req, res, next) =>
       res.sendFile(web + 'index.html', (err) => {
         if (err) next(new HttpError(404, 'NOT_FOUND'));
@@ -82,6 +83,7 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
     ),
   );
   app.use('/api/v1/notifications', inbox);
+  app.use('/api/v1/admin', admin);
   app.use('/api/v1/events', eventRoutes);
   app.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND')));
   app.use(errors(logger));

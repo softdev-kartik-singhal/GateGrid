@@ -10,7 +10,9 @@ import { Poster } from './Art';
 export function Auth({ signup = false }: { signup?: boolean }) {
   const [params] = useSearchParams();
   const next = params.get('next') ?? '';
-  const destination = /^\/(events\/[a-f0-9]{24}|tickets|scanner|organise)$/.test(next) ? next : '/';
+  const destination = /^\/(events\/[a-f0-9]{24}|tickets|scanner|organise|admin)$/.test(next)
+    ? next
+    : '/';
   const navigate = useNavigate();
   const { register, handleSubmit } = useForm<{ email: string; password: string }>();
   const action = useMutation({
@@ -19,6 +21,7 @@ export function Auth({ signup = false }: { signup?: boolean }) {
       return api<User>('auth/login', input);
     },
     onSuccess: (user) => {
+      cache.removeQueries({ queryKey: ['admin'] });
       cache.removeQueries({ queryKey: ['tickets'] });
       cache.setQueryData(['me'], user);
       navigate(next ? destination : user.role === 'organiser' ? '/organise' : '/tickets', {

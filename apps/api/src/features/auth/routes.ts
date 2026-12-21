@@ -26,8 +26,8 @@ export function authRoutes(origin: string, send?: Mailer) {
   });
   const options = { httpOnly: true, sameSite: 'strict' as const, secure, path: '/' };
   router.get('/me', async (req, res) => {
-    const { userId, role, verified } = await currentActor(req);
-    res.json({ data: { userId, role, verified } });
+    const { userId, role, verified, admin } = await currentActor(req);
+    res.json({ data: { userId, role, verified, admin } });
   });
   const token = z.string().regex(/^[a-zA-Z0-9_-]{43}$/);
   router.post('/forgot', limited, async (req, res) => {
