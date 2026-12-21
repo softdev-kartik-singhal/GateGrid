@@ -1,5 +1,5 @@
 import { mkdir, writeFile, rename } from 'node:fs/promises';
-import { Queue, Worker, type ConnectionOptions } from 'bullmq';
+import type { ConnectionOptions } from 'bullmq';
 import { Notice } from './inbox.js';
 import { User } from '../auth/models.js';
 import { Ticket } from '../registrations/models.js';
@@ -80,16 +80,21 @@ export async function deliver(id: string, send: Preview) {
   }
 }
 
-export function startJobs(
+export async function startJobs(
   send: Preview,
   connection?: ConnectionOptions,
   name = 'gategrid-promotions',
 ) {
   const warn = () => console.warn('Promotion jobs unavailable. Check worker configuration.');
-  const queue = connection ? new Queue(name, { connection }) : undefined;
-  const worker = connection
-    ? new Worker(name, async (job) => deliver(job.data.id, send), { connection, concurrency: 3 })
-    : undefined;
+  const bull = connection ? await import('bullmq') : undefined;
+  const queue = bull && connection ? new bull.Queue(name, { connection }) : undefined;
+  const worker =
+    bull && connection
+      ? new bull.Worker(name, async (job) => deliver(job.data.id, send), {
+          connection,
+          concurrency: 3,
+        })
+      : undefined;
   queue?.on('error', warn);
   worker?.on('error', warn);
   let running = false;

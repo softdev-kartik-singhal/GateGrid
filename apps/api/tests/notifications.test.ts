@@ -6,7 +6,7 @@ import { it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { account, apiFixture } from './fixtures.js';
 import { Notice } from '../src/features/notifications/inbox.js';
-import { deliver, redisConnection, startJobs } from '../src/features/notifications/jobs.js';
+import { deliver, redisConnection } from '../src/features/notifications/jobs.js';
 import { Registration, Ticket } from '../src/features/registrations/models.js';
 
 const { create, post, client } = apiFixture();
@@ -61,25 +61,6 @@ it('skips withdrawn tickets and rejects plaintext redis connections', async () =
   expect(send).not.toHaveBeenCalled();
   expect((await Notice.findById(notice.id).orFail()).preview).toBe('skipped');
 });
-it.runIf(process.env.GATEGRID_TEST_REDIS === '1')(
-  'dispatches a committed notice through BullMQ',
-  async () => {
-    const { notice } = await setup();
-    const send = vi.fn().mockResolvedValue(undefined);
-    const stop = startJobs(send, { host: '127.0.0.1', port: 6379 }, 'test-' + randomUUID());
-    try {
-      await vi.waitFor(
-        async () => expect((await Notice.findById(notice.id).orFail()).preview).toBe('written'),
-        { timeout: 8000 },
-      );
-      expect(send.mock.calls.filter((args) => args[0] === notice.id)).toHaveLength(1);
-    } finally {
-      await stop();
-    }
-  },
-  15000,
-);
-
 it('writes a single private preview on replay without a ticket code', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'gategrid-preview-'));
   try {

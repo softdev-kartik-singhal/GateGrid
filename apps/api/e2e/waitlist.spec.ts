@@ -1,3 +1,5 @@
+import { Notice } from '../src/features/notifications/inbox.js';
+import { startJobs } from '../src/features/notifications/jobs.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { browserFixture } from './server.js';
@@ -34,6 +36,26 @@ test('an attendee joins a sold-out event and receives a ticket when capacity gro
     await owner.getByLabel('Capacity').fill('3');
     await owner.getByText('Save changes').click();
     await expect(card).toContainText('3 registered');
+    if (process.env.GATEGRID_TEST_REDIS === '1') {
+      const previewIds: string[] = [];
+      const stop = await startJobs(
+        async (id) => {
+          previewIds.push(id);
+        },
+        { host: '127.0.0.1', port: 6379 },
+        'test-' + randomUUID(),
+      );
+      try {
+        await expect
+          .poll(async () => Notice.countDocuments({ event: event._id, preview: 'written' }), {
+            timeout: 10000,
+          })
+          .toBe(1);
+        expect(previewIds).toHaveLength(1);
+      } finally {
+        await stop();
+      }
+    }
     await page.reload();
     await expect(page.locator('.stub canvas')).toBeVisible();
     await expect(page.getByText(/Waitlist position/)).toHaveCount(0);

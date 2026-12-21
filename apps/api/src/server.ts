@@ -14,7 +14,7 @@ async function start() {
   await connectDatabase(MONGODB_URI);
   const stopJobs =
     config.NODE_ENV === 'development'
-      ? startJobs(
+      ? await startJobs(
           mailbox(config.APP_ORIGIN),
           process.env.REDIS_URL ? redisConnection(process.env.REDIS_URL) : undefined,
         )
