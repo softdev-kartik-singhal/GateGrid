@@ -410,6 +410,57 @@ paths:
             application/json:
               example: { data: { userId: '66f000000000000000000002', role: volunteer } }
         default: { $ref: '#/components/responses/Failure' }
+  /events/waitlist:
+    get:
+      operationId: myWaitlist
+      summary: List my unexpired waitlist entries with one-based positions
+      responses:
+        '200':
+          description: Entries belong to the signed-in user
+          content:
+            application/json:
+              example:
+                data:
+                  - id: '66f000000000000000000004'
+                    event: '66f000000000000000000001'
+                    name: Campus Day
+                    position: 1
+                    expiresAt: '2027-02-01T12:30:00.000Z'
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/waitlist:
+    post:
+      operationId: changeWaitlist
+      summary: Join a full event or withdraw my specific entry
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: { const: join }
+                - type: object
+                  additionalProperties: false
+                  required: [action, id]
+                  properties:
+                    action: { const: leave }
+                    id: { $ref: '#/components/schemas/Id' }
+            example: { action: join }
+      responses:
+        '200':
+          description: New or existing entry ID
+          content:
+            application/json:
+              example: { data: { id: '66f000000000000000000004' } }
+        '204': { description: Withdrawal processed }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
   /events/{event}/registrations:
     post:
       operationId: reserve

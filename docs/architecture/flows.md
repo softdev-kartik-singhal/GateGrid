@@ -87,6 +87,18 @@ sequenceDiagram
 
 The winner can be either attendee. Each transaction aborts on downstream failure. Registration opens immediately and closes at the check-in deadline. Reusing a key across users returns 409.
 
+## Waitlist and promotion
+
+```mermaid
+flowchart LR
+  Join[Join full event] --> Access[Check access and booking]
+  Access --> Queue[Increment sequence and insert entry]
+  Edit[Increase capacity] --> Select[Select earliest waiting entries]
+  Select --> Issue[Insert registrations and tickets]
+  Issue --> Remove[Delete promoted entries]
+  Remove --> Commit[Commit capacity and tickets together]
+```
+
 ## 5. Ticket lifecycle
 
 ```mermaid

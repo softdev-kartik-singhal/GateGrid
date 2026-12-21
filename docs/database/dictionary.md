@@ -16,6 +16,10 @@ All documents have a generated ObjectId `_id` with a unique index. All listed fi
 
 Sessions, stations and roster receipts have TTL indexes. Other retention periods are proposed and require an organiser policy before real data. Tests use disposable databases. Use synthetic data only.
 
+## Phase 7 · Waitlist
+
+Events increment the integer waitSequence to allocate queue positions. Waiting documents store required event and attendee ObjectIds, integer sequence and expiresAt date. Unique indexes on (attendee, event) and (event, sequence) support membership lookup and ordered selection. The expiresAt TTL index deletes closed entries asynchronously. Reads exclude expired entries immediately. Promotion, withdrawal and event cancellation remove entries.
+
 ## Phase 6 · Scanner health
 
 **stations** stores event and client (event and session ObjectIds), gateId (string), lastSeen (server date), optional connection (Socket.IO ID) and nullable pending count (integer from zero to one million). The unique event and client index supports session upserts. The lastSeen TTL index expires reports after 24 hours. Analytics excludes older rows even before cleanup and masks counts after 45 seconds. Responses expose a short station label without connection or login identifiers.

@@ -6,11 +6,19 @@ A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Phase 6 · Live attendance and scanner health.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+**Phase 7 in progress · Waitlists and automatic promotion.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
 
 ![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
 
 [Mobile preview](docs/screenshots/mobile.png) · [Browser flow and interview guide](docs/interviews/phase-2.md) · [Roadmap](ROADMAP.md)
+
+## Try the waitlist
+
+Open a sold-out event while signed in and choose **Join waitlist**. Under **My tickets**, check your position or leave. A place in line reserves no seat. The list expires when registration closes.
+
+As organiser, find the waiting count under **Organise**, edit the event and increase capacity. Saving issues free tickets to the first people in line before any surplus seats become available. Refresh **My tickets** as the attendee to see your pass. Revoking a ticket still retains the seat. No email is sent.
+
+[Promotion transaction](docs/decisions/0006-waitlist.md) · [Interview exercise](docs/interviews/phase-7.md)
 
 ## Monitor a live event
 

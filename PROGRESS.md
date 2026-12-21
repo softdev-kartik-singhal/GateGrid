@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Waitlist and automatic promotion
+
+- Attendees can join a full event, inspect their position and leave. Capacity increases automatically issue tickets in queue order. Expiry follows registration close. Revocation preserves the seat. No new services or dependencies.
+- Formatting, lint, strict types and build passed locally. GitHub Actions passed API and browser checks on isolated databases, including duplicate joins, concurrent edits, stale withdrawals, cancellation and QR ticket issuance after promotion. Atlas readiness passed without running test writes on the live database.
+- Refresh My tickets for updates. Bulk promotion size has not been load-tested. Exclusive partitions, audit controls and background job work remain pending. See [the decision](docs/decisions/0006-waitlist.md) and [interview notes](docs/interviews/phase-7.md).
+
 ## Atlas cutover
 
 - Runtime configuration now requires a MongoDB Atlas SRV URI and the gategrid database. Local connection fallback and the persistent local launcher were removed. Isolated CI databases remain independent. Browser storage still protects provisional offline scans.
