@@ -1,3 +1,4 @@
+import { inbox } from './features/notifications/inbox.js';
 import { fileURLToPath } from 'node:url';
 import { localMail, type Mailer } from './features/auth/links.js';
 import { authRoutes } from './features/auth/routes.js';
@@ -80,6 +81,7 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
       mail ?? (config.NODE_ENV === 'development' ? localMail : undefined),
     ),
   );
+  app.use('/api/v1/notifications', inbox);
   app.use('/api/v1/events', eventRoutes);
   app.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND')));
   app.use(errors(logger));

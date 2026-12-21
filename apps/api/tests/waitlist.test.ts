@@ -1,3 +1,4 @@
+import { Notice } from '../src/features/notifications/inbox.js';
 import { expect, it } from 'vitest';
 import { apiFixture, account, accounts } from './fixtures.js';
 import { Event } from '../src/features/events/models.js';
@@ -28,6 +29,7 @@ it('serializes duplicate joins and concurrent capacity edits, promoting once in 
     });
   const results = await Promise.all([edit(), edit()]);
   expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect(await Notice.countDocuments({ event: e._id, attendee: a!.id })).toBe(1);
   expect(await status(a!.cookie)).toEqual([]);
   expect((await status(b!.cookie))[0].position).toBe(1);
   expect(await Ticket.countDocuments({ event: e._id })).toBe(2);

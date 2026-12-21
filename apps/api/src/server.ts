@@ -1,3 +1,4 @@
+import { mailbox, redisConnection, startJobs } from './features/notifications/jobs.js';
 import { attachLive } from './features/operations/live.js';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -11,6 +12,13 @@ async function start() {
   const { MONGODB_URI, ...config } = readEnv();
   const app = createApp(config);
   await connectDatabase(MONGODB_URI);
+  const stopJobs =
+    config.NODE_ENV === 'development'
+      ? startJobs(
+          mailbox(config.APP_ORIGIN),
+          process.env.REDIS_URL ? redisConnection(process.env.REDIS_URL) : undefined,
+        )
+      : undefined;
   const server = app.listen(config.PORT, '127.0.0.1');
   const live = attachLive(server, app, config.APP_ORIGIN);
   await once(server, 'listening');
@@ -23,6 +31,7 @@ async function start() {
     deadline.unref();
     void live.close(async () => {
       try {
+        await stopJobs?.();
         await mongoose.disconnect();
       } catch {
         process.exitCode = 1;

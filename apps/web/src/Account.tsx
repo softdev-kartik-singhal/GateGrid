@@ -175,6 +175,7 @@ export function Tickets() {
   return (
     <>
       <h2>My tickets</h2>
+      <PromotionAlerts user={me.data.userId} />
       <Waiting user={me.data.userId} />
       {!me.data.verified && <VerifyPrompt />}
       {tickets.isLoading && <p>Loading tickets…</p>}
@@ -265,6 +266,47 @@ function Waiting({ user, event }: { user: string; event?: string }) {
         </div>
       ))}
       {change.error && <p role="alert">{change.error.message}</p>}
+    </>
+  );
+}
+
+function PromotionAlerts({ user }: { user: string }) {
+  const key = ['notifications', user];
+  const alerts = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const rows = await api<{ id: string; name: string }[]>('notifications');
+      const previous = cache.getQueryData<{ id: string }[]>(key);
+      if (rows.some((row) => !previous?.some((old) => old.id === row.id))) {
+        void cache.invalidateQueries({ queryKey: ['tickets', user] });
+        void cache.invalidateQueries({ queryKey: ['waiting', user] });
+      }
+      return rows;
+    },
+    refetchInterval: 30000,
+  });
+  const dismiss = useMutation({
+    mutationFn: (id: string) => api('notifications/' + id + '/read', {}),
+    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+  });
+  return (
+    <>
+      {alerts.data?.map((row) => (
+        <section className="panel stack" key={row.id}>
+          <strong role="status">You moved off the waitlist for {row.name}.</strong>
+          <p>Your ticket was issued. Check its current status below.</p>
+          <button
+            className="secondary"
+            disabled={dismiss.isPending}
+            onClick={() => dismiss.mutate(row.id)}
+          >
+            Mark as read
+          </button>
+        </section>
+      ))}
+      {(alerts.error || dismiss.error) && (
+        <p role="alert">Could not update notifications. Refresh to retry.</p>
+      )}
     </>
   );
 }

@@ -37,6 +37,12 @@ test('an attendee joins a sold-out event and receives a ticket when capacity gro
     await page.reload();
     await expect(page.locator('.stub canvas')).toBeVisible();
     await expect(page.getByText(/Waitlist position/)).toHaveCount(0);
+    await expect(page.getByText(/You moved off the waitlist/)).toBeVisible();
+    await page.getByRole('button', { name: 'Mark as read' }).click();
+    await expect(page.getByText(/You moved off the waitlist/)).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.stub canvas')).toBeVisible();
+    await expect(page.getByText(/You moved off the waitlist/)).toHaveCount(0);
   } finally {
     await owner.close();
   }

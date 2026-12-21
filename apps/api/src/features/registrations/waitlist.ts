@@ -1,3 +1,4 @@
+import { Notice } from '../notifications/inbox.js';
 import { randomUUID } from 'node:crypto';
 import mongoose, { type Types, type ClientSession } from 'mongoose';
 import { HttpError } from '../../http/errors.js';
@@ -97,6 +98,10 @@ export async function promote(
       validFrom: opensAt,
       validUntil: closesAt,
     })),
+    { session },
+  );
+  await Notice.insertMany(
+    registrations.map((r) => ({ registration: r._id, event, attendee: r.attendee })),
     { session },
   );
   await Waiting.deleteMany({ _id: { $in: rows.map((r) => r._id) } }, { session });
