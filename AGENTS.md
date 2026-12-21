@@ -10,6 +10,7 @@ Read this file and PROGRESS.md before modifying code in each session. Review ROA
 - Keep sync scoped to the signed-in operator. Persist the original scan ID and validate acknowledgements before removing pending rows. Review must preserve both observations and the canonical claim. Exercise the two-profile test after changes.
 - Use Socket.IO for invalidation and scanner telemetry only. Preserve owner checks, fresh snapshot reads on reconnect and unknown pending counts for stale devices. Keep CSV totals derived from the same report and omit ticket identifiers.
 - Freeze exclusive gate order before booking. Never unlock an activated gate on expiry. Persist release details before activation, seal after sync and verify counts before handoff. Exercise checkout races and lost replies in CI.
+- Keep admin access separate from event permissions. Require a verified administrator on the server. Use the operator CLI for grants and revocations and preserve transactional audit and session invalidation. Never grant live privileges without explicit instruction.
 - Keep assignment changes and access history in one transaction. Require a current membership revision for reassignment and removal. Preserve pending offline scans.
 - Serialize waitlist joins and capacity edits on the event document. Preserve FIFO order, private access and atomic ticket issuance. Revocation retains capacity.
 - Create promotion notices in the ticket transaction. Keep addresses and ticket values out of Redis jobs. Never send external mail from development. Test BullMQ with disposable Redis in CI.

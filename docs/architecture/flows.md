@@ -284,3 +284,24 @@ sequenceDiagram
     DB-->>A: 409 Hold entry
   end
 ```
+
+## Platform administration
+
+```mermaid
+sequenceDiagram
+  participant CLI as Database operator
+  participant DB as MongoDB Atlas
+  participant Browser
+  participant API
+  CLI->>DB: Transaction to grant or revoke a verified account's access
+  DB->>DB: Update permissions and version, clear sessions and links, record change
+  DB-->>CLI: Majority commit
+  Browser->>API: New login and GET /admin/overview
+  API->>DB: Check session, version, verified status and admin flag
+  alt Verified administrator
+    API->>DB: Read counts and latest 20 changes in a snapshot
+    API-->>Browser: Platform totals and shortened account IDs
+  else Missing session or access
+    API-->>Browser: 401 or 403
+  end
+```

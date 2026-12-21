@@ -141,3 +141,9 @@ General audit logs and delivery records need separate actors, privacy rules and 
 Event policy accepts exclusive. Gate order freezes at activation. Event checkouts store gateId, rosterId, operator and an optional activateBy timestamp. Its absence means the checkout was activated and requires explicit release. Expired unactivated reservations are ignored and cleaned on subsequent checkout. Exclusive scans increment partitionVersion to conflict with checkout and release.
 
 A partial index over event, rosterId, operator and decision supports release counts for scans with receipts. Dexie roster records optionally include exclusive, count and sealed. These fields require no index migration. The existing observation transaction increments count. Sealing prevents further offline use even if a release response is lost.
+
+## Platform administration
+
+Users have a boolean admin flag, default false. Existing accounts missing the field are treated as ordinary accounts. Effective admin access also requires verified. Changes increase version and remove sessions, verification links and password reset links atomically.
+
+AdminChange stores the target account ObjectId, action grant or revoke, source cli and server timestamp at. The descending compound index on at and _id supports the most recent 20 changes. The API exposes only the final six characters of the account ID. Suffixes can collide. They are display hints and must never be used for permission decisions.

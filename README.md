@@ -26,6 +26,26 @@ With no Redis configuration, the development process checks Atlas every 15 secon
 
 [Promotion transaction](docs/decisions/0006-waitlist.md) · [Interview exercise](docs/interviews/phase-7.md)
 
+## Platform administration
+
+The [admin overview](http://127.0.0.1:4100/admin) displays platform totals and the 20 most recent grants and revocations. The Admin link appears for verified administrators only. No account receives admin access through registration or seeding.
+
+A trusted database operator can manage access from the repository root. These commands change the configured Atlas database. Confirm the person and account first. The signed-in user can find their full userId in [the session profile](http://127.0.0.1:4100/api/v1/auth/me). Use the full 24-character ID. Finish syncing and release any exclusive gate first.
+
+To grant access, replace the placeholder and run the command below. The account must already be verified.
+
+```sh
+npm run admin -- grant 'ACCOUNT_ID'
+```
+
+Sign back in and select **Admin**. To remove access, run the revocation command.
+
+```sh
+npm run admin -- revoke 'ACCOUNT_ID'
+```
+
+Each change signs that account out and invalidates old reset and verification links. See the [permission model](docs/decisions/0010-admin.md) and [browser test](apps/api/e2e/admin.spec.ts).
+
 ## Monitor a live event
 
 Sign in as the organiser and open **Organise → Live dashboard** on a published event. Keep the dashboard open while a second browser profile scans tickets. The dashboard shows registrations, check-in rate, capacity used, duplicate observations, conflicts, gate totals, the last hour of confirmed entries and eight recent observations.

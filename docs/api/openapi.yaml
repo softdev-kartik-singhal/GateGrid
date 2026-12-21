@@ -180,6 +180,34 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Profile' }
         '401': { $ref: '#/components/responses/Failure' }
+  /admin/overview:
+    get:
+      operationId: adminOverview
+      summary: Read platform totals and up to 20 administrator access changes
+      description: Requires a verified platform administrator. Open events are published and inside the entry window. Registrations and confirmed entries are historical totals.
+      responses:
+        '200':
+          description: Snapshot with shortened account IDs
+          content:
+            application/json:
+              example:
+                data:
+                  at: '2026-12-21T08:00:00.000Z'
+                  accounts: 150
+                  admins: 1
+                  openEvents: 3
+                  registrations: 189
+                  admissions: 84
+                  unresolved: 2
+                  changes:
+                    - {
+                        at: '2026-12-21T07:00:00.000Z',
+                        action: grant,
+                        source: cli,
+                        accountSuffix: 'a70b12',
+                      }
+        '401': { $ref: '#/components/responses/Failure' }
+        '403': { $ref: '#/components/responses/Failure' }
   /events/owned:
     get:
       operationId: ownedEvents
@@ -960,7 +988,7 @@ components:
           example: {}
   responses:
     Profile:
-      description: Account ID and role
+      description: Account ID and role. Login and session restoration also include verified and admin booleans.
       content:
         application/json:
           example: { data: { userId: '66f000000000000000000002', role: attendee } }

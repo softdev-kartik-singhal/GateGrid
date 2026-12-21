@@ -25,3 +25,15 @@ A scanner can admit a person one second before expiry and remain disconnected. A
 ## Why use a separate activation request?
 
 The server cannot tell whether a download response reached IndexedDB. The first response contains a short reservation and no usable list. Only after persisting the release handle does the browser request fingerprints. An interrupted first request expires safely. An interrupted activation can be released from the original browser.
+
+## Why separate administrator access from event ownership?
+
+A platform reviewer may need to count unresolved conflicts without seeing individual event records. GateGrid checks the administrator flag for platform reporting and still checks ownership on event routes. A hidden menu alone cannot prevent direct requests.
+
+## Why increment a version after deleting sessions?
+
+An older login can finish creating a session after the deletion has committed. The login captured the previous account version. Comparing versions on every authenticated request rejects that session, closing the race. A new login reads the updated version.
+
+## Why take a snapshot for dashboard counts?
+
+Without it, a registration or check-in can commit between queries, so two totals on one screen can describe different moments. Snapshot reads keep the report consistent. The cost grows with data volume and should be measured before introducing cached counters.

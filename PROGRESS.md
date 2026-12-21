@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Platform overview and access management
+
+- Added a read-only administrator dashboard, snapshot totals and the latest 20 changes to administrator access. The operator CLI can grant verified accounts access or revoke it, invalidating sessions and links atomically. No live account privileges were changed. See the [decision](docs/decisions/0010-admin.md) and [interview exercises](docs/interviews/phase-7.md).
+- Formatting, lint, types and build passed locally. The API returned ready against Atlas, the admin page loaded and an anonymous overview request returned 401. OpenAPI parsed with 34 paths. [CI on a06d3c1](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50760605571) passed the backend and browser suites, including concurrent grants, event ownership boundaries, mobile layout, reload and revocation.
+- The audit source identifies the CLI only. Full platform user management, account suspension, reported-event moderation, human operator attribution and performance testing remain pending.
+
 ## Phase 7 · Exclusive offline gates
 
 - Added opt-in fixed gate routing before booking, gate labels on passes and PDFs, two-step checkout, conflict checks and explicit synced release. See the [design](docs/decisions/0009-exclusive.md) and [interview notes](docs/interviews/phase-7.md).
