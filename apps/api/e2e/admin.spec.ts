@@ -25,6 +25,24 @@ test('administrator restores a protected overview and loses access on revocation
   expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
     390,
   );
+  const email = 'moderation@example.test';
+  await User.create({ email, passwordHash: 'disabled' });
+  await page.getByLabel('Account email').fill(email);
+  await page.getByRole('button', { name: 'Find account' }).click();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+  await page.getByLabel('Reason').selectOption('conduct');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Suspend account' }).click();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Suspend account' }).click();
+  await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await expect(page.getByText('Account suspended', { exact: true })).toBeVisible();
+  await page.getByLabel('Reason').selectOption('review');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Reactivate account' }).click();
+  await expect(page.getByText('Account reactivated', { exact: true })).toBeVisible();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
   await changeAdmin(['revoke', String(user._id)]);
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await login();

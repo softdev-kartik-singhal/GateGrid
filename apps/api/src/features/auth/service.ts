@@ -68,6 +68,7 @@ export async function verifyCredentials({ email, password }: z.infer<typeof cred
   const expected = Buffer.from(stored ?? '', 'hex');
   if (
     !user ||
+    user.suspended ||
     version !== 'scrypt-v1' ||
     candidate.length !== expected.length ||
     !timingSafeEqual(candidate, expected)
@@ -95,8 +96,10 @@ export async function authenticate(token: string | undefined): Promise<Actor> {
     expiresAt: { $gt: new Date() },
   }).lean();
   if (!session) throw denied;
-  const user = await User.findById(session.user).select('role verified version admin').lean();
-  if (!user || (user.version ?? 0) !== (session.version ?? 0)) throw denied;
+  const user = await User.findById(session.user)
+    .select('role verified version admin suspended')
+    .lean();
+  if (!user || user.suspended || (user.version ?? 0) !== (session.version ?? 0)) throw denied;
   return {
     userId: user._id,
     role: user.role,

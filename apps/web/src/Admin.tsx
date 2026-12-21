@@ -1,8 +1,15 @@
+import { AccountControls, reasons } from './AccountControls';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { api, useMe } from './api';
 
+const actions = {
+  grant: 'Access granted',
+  revoke: 'Access revoked',
+  suspend: 'Account suspended',
+  reactivate: 'Account reactivated',
+};
 type Summary = {
   at: string;
   accounts: number;
@@ -11,7 +18,14 @@ type Summary = {
   registrations: number;
   admissions: number;
   unresolved: number;
-  changes: { at: string; action: 'grant' | 'revoke'; source: 'cli'; accountSuffix: string }[];
+  changes: {
+    at: string;
+    action: keyof typeof actions;
+    source: 'cli' | 'admin';
+    actorSuffix?: string;
+    reason?: keyof typeof reasons;
+    accountSuffix: string;
+  }[];
 };
 
 export default function Admin() {
@@ -76,18 +90,24 @@ export default function Admin() {
           </div>
         ))}
       </div>
+      <AccountControls key={me.data.userId} />
       <section className="panel stack">
-        <h3>Administrator access history</h3>
+        <h3>Administrative history</h3>
         <p>
-          Latest 20 changes made through the command line. Account IDs show the last six characters.
+          Latest 20 administrator access and account status changes. Account IDs show the last six
+          characters.
         </p>
         {!data.changes.length && <p>No access changes recorded.</p>}
         <ol className="stack">
           {data.changes.map((item, index) => (
             <li className="opsRow" key={index}>
               <div>
-                <strong>{item.action === 'grant' ? 'Access granted' : 'Access revoked'}</strong>
-                <p>Account …{item.accountSuffix}</p>
+                <strong>{actions[item.action]}</strong>
+                <p>
+                  Account …{item.accountSuffix} ·{' '}
+                  {item.actorSuffix ? 'Admin …' + item.actorSuffix : 'Command line'}
+                </p>
+                {item.reason && <p>{reasons[item.reason]}</p>}
               </div>
               <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
             </li>

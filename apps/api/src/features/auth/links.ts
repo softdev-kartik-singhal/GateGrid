@@ -23,7 +23,7 @@ export async function issueLink(
 ) {
   const token = randomBytes(32).toString('base64url');
   const result = await User.updateOne(
-    { email },
+    { email, suspended: { $ne: true } },
     { $set: { [purpose]: { digest: digest(token), expires: new Date(Date.now() + 900000) } } },
   );
   if (result.matchedCount) await send(email, origin + '/' + purpose + '#' + token);
@@ -38,6 +38,7 @@ export async function redeem(
     const user = await User.findOneAndUpdate(
       {
         ...('user' in input ? { _id: input.user } : {}),
+        suspended: { $ne: true },
         [purpose + '.digest']: digest(token),
         [purpose + '.expires']: { $gt: new Date() },
       },
