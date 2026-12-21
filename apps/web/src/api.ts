@@ -35,6 +35,8 @@ export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports
 const messages: Record<string, string> = {
   OFFLINE_DISABLED: 'Offline entry requires an open event with provisional admission enabled.',
   ROSTER_TOO_LARGE: 'Over 5,000 eligible tickets. Keep scanning online.',
+  ALREADY_ASSIGNED: 'Already assigned. Use Reassign to change the gate or release the session.',
+  STALE_ASSIGNMENT: 'This assignment changed. Review the current team before trying again.',
   VOLUNTEER_UNAVAILABLE: 'Enter the email of a different, verified GateGrid account.',
   SCANNER_BOUND: 'A different session is bound. Ask the organiser to reassign you.',
   SCANNER_NOT_ASSIGNED: 'No scanning access for this gate. Check your assignment.',

@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 
 const events = new Schema(
   {
+    accessSequence: { type: Number, default: 0 },
     waitSequence: { type: Number, default: 0 },
     gates: [{ name: { type: String, required: true }, key: { type: String, required: true } }],
     state: { type: String, enum: ['draft', 'published', 'cancelled'], default: 'published' },
@@ -36,6 +37,7 @@ const memberships = new Schema(
   {
     event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    revision: { type: Number, default: 0 },
     gateId: { type: String, default: 'main' },
     client: { type: Schema.Types.ObjectId, ref: 'Session' },
     boundUntil: Date,

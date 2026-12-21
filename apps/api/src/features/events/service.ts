@@ -4,10 +4,9 @@ import { z } from 'zod';
 import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { HttpError } from '../../http/errors.js';
 import { isDuplicateKey } from '../../config/database.js';
-import { User } from '../auth/models.js';
 import type { Actor } from '../auth/service.js';
 import { Ticket, Waiting } from '../registrations/models.js';
-import { Event, Membership } from './models.js';
+import { Event } from './models.js';
 
 export const timestamp = z.iso
   .datetime({ offset: true, precision: 3 })
@@ -102,14 +101,6 @@ export async function ownedEvent(
   if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND');
   if (!event.owner.equals(actor.userId)) throw new HttpError(403, 'EVENT_OWNER_REQUIRED');
   return event;
-}
-
-export async function addVolunteer(actor: Actor, eventId: Types.ObjectId, user: Types.ObjectId) {
-  await ownedEvent(actor, eventId);
-  if (!(await User.exists({ _id: user }))) throw new HttpError(404, 'USER_NOT_FOUND');
-  const filter = { event: eventId, user };
-  await Membership.updateOne(filter, { $setOnInsert: { role: 'volunteer' } }, { upsert: true });
-  return { userId: user, role: 'volunteer' };
 }
 
 export async function summary(actor: Actor, eventId: Types.ObjectId) {

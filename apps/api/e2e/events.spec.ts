@@ -181,8 +181,18 @@ test('a downloaded ticket and a simulated camera use the same opaque ID as manua
     await expect(attendee.getByRole('button', { name: 'Start camera' })).toBeEnabled();
     if (process.env.GATEGRID_PREVIEWS)
       await attendee.screenshot({ path: '.local/mobile-scanner.png', fullPage: true });
+    await row.getByLabel('New gate for qr@example.test').selectOption('main');
+    page.once('dialog', (dialog) => dialog.accept());
+    await row.getByRole('button', { name: 'Reassign', exact: true }).click();
+    await row.getByText('Access history', { exact: true }).click();
+    await expect(row.getByText('Reassigned from East gate to Main entrance')).toBeVisible();
+    await attendee.reload();
+    await expect(
+      attendee.getByRole('combobox', { name: 'Entry gate' }).locator('option'),
+    ).toHaveText(['Main entrance']);
     page.once('dialog', (dialog) => dialog.accept());
     await row.getByRole('button', { name: 'Remove access' }).click();
+    await expect(row.getByText('Removed from Main entrance')).toBeVisible();
     await expect(row.getByText('qr@example.test')).toHaveCount(0);
     await attendee.reload();
     await expect(attendee.getByText('No assigned events')).toBeVisible();

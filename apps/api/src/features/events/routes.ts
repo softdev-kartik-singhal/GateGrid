@@ -1,3 +1,4 @@
+import { changeAccess } from './access.js';
 import { join, positions } from '../registrations/waitlist.js';
 import { Waiting } from '../registrations/models.js';
 import { analytics, csv } from '../operations/report.js';
@@ -12,7 +13,7 @@ import { changeEvent, changeInput } from './lifecycle.js';
 import { currentActor } from '../auth/routes.js';
 import { register } from '../registrations/service.js';
 import { scan, scanInput } from '../scans/service.js';
-import { createEvent, eventInput, summary, addVolunteer } from './service.js';
+import { createEvent, eventInput, summary } from './service.js';
 
 const objectId = z
   .string()
@@ -125,11 +126,10 @@ eventRoutes.get('/:event/summary', async (req, res) => {
 });
 eventRoutes.put('/:event/volunteers', async (req, res) => {
   const actor = await currentActor(req);
-  const data = await addVolunteer(
-    actor,
-    objectId.parse(req.params.event),
-    volunteer.parse(req.body).userId,
-  );
+  const data = await changeAccess(actor, objectId.parse(req.params.event), {
+    action: 'grant',
+    userId: volunteer.parse(req.body).userId,
+  });
   res.json({ data });
 });
 eventRoutes.post('/:event/registrations', async (req, res) => {

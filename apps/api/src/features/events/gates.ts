@@ -2,12 +2,15 @@ import { z } from 'zod';
 import type { ClientSession, Types } from 'mongoose';
 import { Event, Membership } from './models.js';
 import { ownedEvent } from './service.js';
-import { User, Session } from '../auth/models.js';
+import { changeAccess, recentAccess } from './access.js';
+import { Session } from '../auth/models.js';
 import type { Actor } from '../auth/service.js';
 import { HttpError } from '../../http/errors.js';
 import { Ticket } from '../registrations/models.js';
 
 export const gateId = z.string().regex(/^(main|[a-f0-9]{24})$/);
+const membership = z.string().regex(/^[a-f0-9]{24}$/);
+const revision = z.int().nonnegative();
 export const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('policy'), policy: z.enum(['online_only', 'provisional']) }),
   z.strictObject({ action: z.literal('add'), name: z.string().trim().min(1).max(48) }),
@@ -16,7 +19,8 @@ export const command = z.discriminatedUnion('action', [
     email: z.string().trim().toLowerCase().pipe(z.email()),
     gateId,
   }),
-  z.strictObject({ action: z.literal('remove'), membership: z.string().regex(/^[a-f0-9]{24}$/) }),
+  z.strictObject({ action: z.literal('reassign'), membership, revision, gateId }),
+  z.strictObject({ action: z.literal('remove'), membership, revision: revision.default(0) }),
   z.strictObject({ action: z.literal('revoke'), ticketId: z.uuidv4().toLowerCase() }),
 ]);
 
@@ -29,13 +33,16 @@ export function gates(event: { gates?: { _id: Types.ObjectId; name: string }[] }
 export async function team(actor: Actor, event: Types.ObjectId) {
   const info = await ownedEvent(actor, event);
   const members = await Membership.find({ event })
-    .populate<{ user: { email: string } | null }>('user', 'email')
+    .populate<{ user: { email: string; _id: Types.ObjectId } | null }>('user', 'email')
     .lean();
   return {
+    history: await recentAccess(event),
     policy: info.policy,
     gates: gates(info),
     members: members.map((m) => ({
       id: m._id,
+      revision: m.revision ?? 0,
+      userId: m.user?._id,
       gateId: m.gateId ?? 'main',
       email: m.user?.email ?? 'Removed user',
       boundUntil: m.boundUntil,
@@ -44,11 +51,9 @@ export async function team(actor: Actor, event: Types.ObjectId) {
 }
 
 export async function manage(actor: Actor, event: Types.ObjectId, input: z.infer<typeof command>) {
+  if (input.action === 'assign' || input.action === 'remove' || input.action === 'reassign')
+    return changeAccess(actor, event, input);
   const info = await ownedEvent(actor, event);
-  if (input.action === 'remove') {
-    await Membership.deleteOne({ _id: input.membership, event });
-    return { removed: true };
-  }
   if (info.state === 'cancelled') throw new HttpError(409, 'EVENT_CANCELLED');
   if (input.action === 'policy') {
     await Event.updateOne({ _id: event }, { $set: { policy: input.policy } });
@@ -72,16 +77,6 @@ export async function manage(actor: Actor, event: Types.ObjectId, input: z.infer
     if (!added.matchedCount) throw new HttpError(409, 'GATE_EXISTS');
     return { added: true };
   }
-  if (!gates(info).some((g) => g.id === input.gateId)) throw new HttpError(400, 'INVALID_GATE');
-  const user = await User.findOne({ email: input.email, verified: true });
-  if (!user || user._id.equals(actor.userId)) throw new HttpError(400, 'VOLUNTEER_UNAVAILABLE');
-  const filter = { event, user: user._id };
-  await Membership.updateOne(
-    filter,
-    { $set: { gateId: input.gateId, role: 'volunteer' }, $unset: { client: 1, boundUntil: 1 } },
-    { upsert: true },
-  );
-  return { assigned: true };
 }
 export async function scannerEvents(actor: Actor) {
   const positions = await Membership.find({ user: actor.userId }).lean();

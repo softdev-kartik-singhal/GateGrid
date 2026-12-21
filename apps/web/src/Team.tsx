@@ -5,7 +5,22 @@ import { Link } from 'react-router';
 import { ScanLine } from 'lucide-react';
 
 export type Gate = { id: string; name: string };
-type Member = { id: string; gateId: string; email: string; boundUntil?: string };
+type Change = {
+  sequence: number;
+  action: 'assign' | 'reassign' | 'remove';
+  volunteer: string;
+  from?: string;
+  to?: string;
+  at: string;
+};
+type Member = {
+  revision: number;
+  userId?: string;
+  id: string;
+  gateId: string;
+  email: string;
+  boundUntil?: string;
+};
 export function Team({ id }: { id: string }) {
   const path = 'events/' + id + '/team';
   const [name, setName] = useState(''),
@@ -13,10 +28,12 @@ export function Team({ id }: { id: string }) {
     [ticket, setTicket] = useState('');
   const { data, error } = useQuery({
     queryKey: ['team', id],
-    queryFn: () => api<{ policy: string; gates: Gate[]; members: Member[] }>(path),
+    queryFn: () =>
+      api<{ policy: string; gates: Gate[]; members: Member[]; history: Change[] }>(path),
   });
   const change = useMutation({
-    mutationFn: (input: Record<string, string>) => api(path, input),
+    mutationFn: (input: Record<string, string | number>) => api(path, input),
+    onError: () => cache.invalidateQueries({ queryKey: ['team', id] }),
     onSuccess: async (_, input) => {
       if (input.action === 'add') setName('');
       if (input.action === 'assign') setEmail('');
@@ -25,6 +42,8 @@ export function Team({ id }: { id: string }) {
     },
   });
   if (!data) return <p>{error?.message ?? 'Loading team…'}</p>;
+  const gateName = (key: string | undefined) =>
+    data.gates.find((g) => g.id === key)?.name ?? 'Unknown gate';
   const busy = change.isPending;
   return (
     <div className="crew stack">
@@ -79,7 +98,9 @@ export function Team({ id }: { id: string }) {
       </button>
       <strong>Volunteers</strong>
       <p>
-        Assign an existing verified account. Assigning again releases the previous scanner session.
+        Assign an existing verified account. Before reassigning, stop the old scanner, sync pending
+        scans and sign out. Reassignment releases its session binding. The next eligible session can
+        claim the gate for this account.
       </p>
       <form
         onSubmit={(e) => {
@@ -113,22 +134,80 @@ export function Team({ id }: { id: string }) {
       {data.members.map((m) => (
         <div className="actions" key={m.id}>
           <b>{m.email}</b>
+          {m.userId && <small>Account …{m.userId.slice(-6)}</small>}
           <span>{data.gates.find((g) => g.id === m.gateId)?.name}</span>
           {m.boundUntil && new Date(m.boundUntil) > new Date() && (
             <small>Session bound until {new Date(m.boundUntil).toLocaleTimeString()}</small>
           )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const gateId = String(new FormData(e.currentTarget).get('target'));
+              if (
+                confirm(
+                  'Release the session binding and assign this volunteer to ' +
+                    gateName(gateId) +
+                    '? Offline rosters can remain active for up to 15 minutes.',
+                )
+              )
+                change.mutate({
+                  action: 'reassign',
+                  membership: m.id,
+                  revision: m.revision,
+                  gateId,
+                });
+            }}
+          >
+            <select
+              key={m.revision}
+              name="target"
+              aria-label={'New gate for ' + m.email}
+              defaultValue={m.gateId}
+            >
+              {data.gates.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+            <button className="secondary" disabled={busy}>
+              Reassign
+            </button>
+          </form>
           <button
             className="danger"
             disabled={busy}
             onClick={() => {
               if (confirm('Remove this volunteer’s scanning access?'))
-                change.mutate({ action: 'remove', membership: m.id });
+                change.mutate({ action: 'remove', membership: m.id, revision: m.revision });
             }}
           >
             Remove access
           </button>
         </div>
       ))}
+      <details>
+        <summary>Access history</summary>
+        <p>Latest 20 volunteer changes, newest first.</p>
+        {!data.history.length && <p>No recorded changes yet.</p>}
+        <ol className="stack">
+          {data.history.map((item) => (
+            <li key={item.sequence}>
+              <strong>
+                {item.action === 'assign'
+                  ? 'Assigned to ' + gateName(item.to)
+                  : item.action === 'remove'
+                    ? 'Removed from ' + gateName(item.from)
+                    : 'Reassigned from ' + gateName(item.from) + ' to ' + gateName(item.to)}
+              </strong>
+              <div>
+                Account …{item.volunteer.slice(-6)} ·{' '}
+                <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </details>
       <details>
         <summary>Revoke a ticket</summary>
         <form

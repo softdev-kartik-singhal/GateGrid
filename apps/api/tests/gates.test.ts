@@ -78,3 +78,49 @@ it('keeps revocation scoped to the owner and serializes it with admission', asyn
     [409, 'accepted'],
   ]).toContainEqual([revoked.status, admitted.body.data.decision]);
 });
+
+it('serializes competing moves, preserves the binding on duplicate grants and audits only committed changes', async () => {
+  const owner = await account('organiser'),
+    staff = await account();
+  const user = await User.findByIdAndUpdate(staff.id, { verified: true }).orFail();
+  const path = await create(owner.cookie);
+  const change = (input: object) => post(path + '/team', owner.cookie).send(input);
+  const team = async () =>
+    (
+      await client
+        .get('/api/v1' + path + '/team')
+        .set('Cookie', owner.cookie)
+        .expect(200)
+    ).body.data;
+  await change({ action: 'add', name: 'South' }).expect(200);
+  const assign = { action: 'assign', email: user.email, gateId: 'main' };
+  await change(assign).expect(200);
+  const scan = (cookie: string, gateId: string) =>
+    post(path + '/scans', cookie).send({ ...observation(randomUUID()), gateId });
+  await scan(staff.cookie, 'main').expect(200);
+  await change(assign).expect(409);
+  const second = sessionName + '=' + (await startSession(user._id));
+  await scan(second, 'main').expect(403);
+  const before = await team();
+  const membership = before.members[0].id,
+    gateId = before.gates[1].id;
+  const move = { action: 'reassign', membership, revision: 0, gateId };
+  const race = await Promise.all([change(move), change(move)]);
+  expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+  await change({ action: 'remove', membership, revision: 0 }).expect(409);
+  await scan(staff.cookie, 'main').expect(403);
+  await scan(second, gateId).expect(200);
+  await change({ action: 'remove', membership, revision: 1 }).expect(200);
+  const after = await team();
+  expect(after.members).toEqual([]);
+  expect(after.history).toMatchObject([
+    { action: 'remove', from: gateId, volunteer: staff.id },
+    { action: 'reassign', from: 'main', to: gateId },
+    { action: 'assign', to: 'main' },
+  ]);
+  expect(JSON.stringify(after.history)).not.toContain(user.email);
+  await client
+    .get('/api/v1' + path + '/team')
+    .set('Cookie', staff.cookie)
+    .expect(403);
+});
