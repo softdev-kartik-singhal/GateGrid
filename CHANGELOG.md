@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added exact-email account lookup, suspension and reactivation, gate warnings and administrator-attributed status history.
+
 - Added a protected platform overview, administrator access history and a grant or revoke command for verified accounts.
 
 - Added exclusive gate routing on passes and PDFs, one offline checkout per gate, durable activation and checked scanner handoff.

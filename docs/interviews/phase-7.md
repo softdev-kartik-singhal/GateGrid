@@ -37,3 +37,11 @@ An older login can finish creating a session after the deletion has committed. T
 ## Why take a snapshot for dashboard counts?
 
 Without it, a registration or check-in can commit between queries, so two totals on one screen can describe different moments. Snapshot reads keep the report consistent. The cost grows with data volume and should be measured before introducing cached counters.
+
+## Can reactivation accidentally restore a suspended session?
+
+Deleting sessions covers existing logins. Incrementing the user version covers a login that started before suspension and wrote its session afterward. Both status transitions increment the version. A fresh login is required after reactivation.
+
+## Why preserve tickets when suspending an account?
+
+An account controls access to the application. A ticket is an event entitlement with its own lifecycle and admission record. Keeping those decisions separate avoids silently changing capacity or erasing evidence. If a pass should become invalid, the organiser must explicitly revoke it.

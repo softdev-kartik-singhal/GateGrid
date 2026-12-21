@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Account suspension and reactivation
+
+- Verified administrators can find an account by exact email, review gate checkout warnings, select a reason and confirm a versioned status change. Administrator accounts are protected. Each change clears sessions and recovery links and records the acting administrator. Tickets, assignments and offline observations remain intact. See the [decision](docs/decisions/0011-account-status.md) and [interview exercises](docs/interviews/phase-7.md).
+- Formatting, lint, strict types and build passed locally. Atlas readiness returned ready and anonymous account lookup returned 401. OpenAPI parsed with 36 paths. [CI on b73492f](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50764019833) passed backend and browser tests including competing suspensions, protected accounts, recovery links, scanner access, fresh login after reactivation and confirmation cancellation. No live account status was changed.
+- Disconnected devices may continue to scan until expiry. A suspended operator cannot sync or release a gate. Reported-event moderation, performance tests and deployment work remain pending.
+
 ## Phase 7 · Platform overview and access management
 
 - Added a read-only administrator dashboard, snapshot totals and the latest 20 changes to administrator access. The operator CLI can grant verified accounts access or revoke it, invalidating sessions and links atomically. No live account privileges were changed. See the [decision](docs/decisions/0010-admin.md) and [interview exercises](docs/interviews/phase-7.md).

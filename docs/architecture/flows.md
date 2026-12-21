@@ -305,3 +305,24 @@ sequenceDiagram
     API-->>Browser: 401 or 403
   end
 ```
+
+## Account status change
+
+```mermaid
+sequenceDiagram
+  participant Admin
+  participant API
+  participant DB as MongoDB Atlas
+  Admin->>API: Exact email in lookup request body
+  API->>DB: Verify admin, find account and check gate ownership
+  API-->>Admin: Account, version and checkout warning
+  Admin->>API: Confirm action with account ID, version and reason
+  API->>DB: Recheck authority, target protection and version
+  alt Current and eligible
+    DB->>DB: Change status, increment version, clear sessions and links, append audit
+    DB-->>API: Majority commit
+    API-->>Admin: Updated status and version
+  else Protected or stale
+    API-->>Admin: Reject with 403 or 409
+  end
+```

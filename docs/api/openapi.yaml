@@ -183,7 +183,7 @@ paths:
   /admin/overview:
     get:
       operationId: adminOverview
-      summary: Read platform totals and up to 20 administrator access changes
+      summary: Read platform totals and the latest 20 access and account status changes
       description: Requires a verified platform administrator. Open events are published and inside the entry window. Registrations and confirmed entries are historical totals.
       responses:
         '200':
@@ -208,6 +208,71 @@ paths:
                       }
         '401': { $ref: '#/components/responses/Failure' }
         '403': { $ref: '#/components/responses/Failure' }
+  /admin/accounts/lookup:
+    post:
+      operationId: lookupAccount
+      summary: Find a single account by exact email as a verified administrator
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+            example: { email: staff@example.test }
+      responses:
+        '200':
+          description: Current account status and exclusive checkout warning
+          content:
+            application/json:
+              example:
+                data:
+                  {
+                    account: '66f000000000000000000001',
+                    email: staff@example.test,
+                    role: attendee,
+                    verified: true,
+                    admin: false,
+                    suspended: false,
+                    version: 0,
+                    gateHeld: false,
+                  }
+        default: { $ref: '#/components/responses/Failure' }
+  /admin/accounts/status:
+    post:
+      operationId: changeAccountStatus
+      summary: Suspend or reactivate a non-administrator account as a verified administrator
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [account, version, action, reason]
+              properties:
+                account: { $ref: '#/components/schemas/Id' }
+                version: { type: integer, minimum: 0 }
+                action: { type: string, enum: [suspend, reactivate] }
+                reason: { type: string, enum: [security, conduct, review] }
+            example:
+              { account: '66f000000000000000000001', version: 0, action: suspend, reason: security }
+      responses:
+        '200':
+          description: New status and version after session invalidation
+          content:
+            application/json:
+              example: { data: { suspended: true, version: 1 } }
+        '403': { $ref: '#/components/responses/Failure' }
+        '409': { description: Account or version changed. Repeat the lookup. }
+        default: { $ref: '#/components/responses/Failure' }
   /events/owned:
     get:
       operationId: ownedEvents

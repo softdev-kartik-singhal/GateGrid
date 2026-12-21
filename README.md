@@ -28,7 +28,7 @@ With no Redis configuration, the development process checks Atlas every 15 secon
 
 ## Platform administration
 
-The [admin overview](http://127.0.0.1:4100/admin) displays platform totals and the 20 most recent grants and revocations. The Admin link appears for verified administrators only. No account receives admin access through registration or seeding.
+The [admin overview](http://127.0.0.1:4100/admin) displays platform totals and the 20 most recent administrator permission and account status changes. The Admin link appears for verified administrators only. No account receives admin access through registration or seeding.
 
 A trusted database operator can manage access from the repository root. These commands change the configured Atlas database. Confirm the person and account first. The signed-in user can find their full userId in [the session profile](http://127.0.0.1:4100/api/v1/auth/me). Use the full 24-character ID. Finish syncing and release any exclusive gate first.
 
@@ -45,6 +45,14 @@ npm run admin -- revoke 'ACCOUNT_ID'
 ```
 
 Each change signs that account out and invalidates old reset and verification links. See the [permission model](docs/decisions/0010-admin.md) and [browser test](apps/api/e2e/admin.spec.ts).
+
+### Manage an account
+
+1. As a verified administrator, open **Admin → Account management**. Enter the exact account email and choose **Find account**.
+2. Check the role and status. Coordinate with gate staff if the account holds an exclusive checkout. A disconnected scanner can continue until its roster expires. Suspension may prevent it from syncing and releasing the gate.
+3. Select a reason and confirm **Suspend account** or **Reactivate account**. Refresh the lookup if the account changed elsewhere. Administrator accounts are protected.
+
+Suspension blocks login and recovery and invalidates sessions. Existing tickets and event assignments remain intact. Reactivation requires a new login. See the [account status decision](docs/decisions/0011-account-status.md).
 
 ## Monitor a live event
 

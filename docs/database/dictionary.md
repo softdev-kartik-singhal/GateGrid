@@ -147,3 +147,9 @@ A partial index over event, rosterId, operator and decision supports release cou
 Users have a boolean admin flag, default false. Existing accounts missing the field are treated as ordinary accounts. Effective admin access also requires verified. Changes increase version and remove sessions, verification links and password reset links atomically.
 
 AdminChange stores the target account ObjectId, action grant or revoke, source cli and server timestamp at. The descending compound index on at and _id supports the most recent 20 changes. The API exposes only the final six characters of the account ID. Suffixes can collide. They are display hints and must never be used for permission decisions.
+
+## Account status
+
+User.suspended is a boolean with a default of false. Older documents without the field remain active. User.version serves as the optimistic concurrency check and session generation. A status change increments it and removes the user's sessions and pending verification and recovery links.
+
+AdminChange now also records suspend and reactivate with source admin, actor ObjectId, target account ObjectId and reason security, conduct or review. The overview returns shortened IDs. Original CLI entries keep their existing format.
