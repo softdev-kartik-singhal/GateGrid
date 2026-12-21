@@ -95,8 +95,15 @@ flowchart LR
   Access --> Queue[Increment sequence and insert entry]
   Edit[Increase capacity] --> Select[Select earliest waiting entries]
   Select --> Issue[Insert registrations and tickets]
-  Issue --> Remove[Delete promoted entries]
+  Issue --> Notice[Insert recipient notice]
+  Notice --> Remove[Delete promoted entries]
   Remove --> Commit[Commit capacity and tickets together]
+  Commit --> Inbox[My tickets]
+  Commit --> Poll[Development dispatcher]
+  Poll -->|Optional| QueueJob[BullMQ notice ID]
+  QueueJob --> Claim[Claim due preview in MongoDB]
+  Poll -->|Without Redis| Claim
+  Claim --> File[Private preview file]
 ```
 
 ## 5. Ticket lifecycle

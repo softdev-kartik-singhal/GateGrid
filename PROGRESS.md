@@ -1,10 +1,16 @@
 # GateGrid progress
 
+## Phase 7 · Promotion notifications
+
+- My tickets checks for private unread promotion alerts every 30 seconds. The ticket transaction also creates a durable preview job. Development writes a private file directly or through BullMQ with the ioredis driver. No outbound mail or hosted Redis has been configured.
+- Formatting, lint, strict types, build and Atlas readiness passed locally. The initial CI queue test exposed a missing optional Redis driver. The browser suite exercises a real promotion with disposable Redis in CI. See the [delivery design](docs/decisions/0007-notifications.md) and [interview notes](docs/interviews/phase-7.md).
+- Next work covers exclusive gate partitions and audit controls. Bulk promotion performance remains unmeasured.
+
 ## Phase 7 · Waitlist and automatic promotion
 
 - Attendees can join a full event, inspect their position and leave. Capacity increases automatically issue tickets in queue order. Expiry follows registration close. Revocation preserves the seat. No new services or dependencies.
 - Formatting, lint, strict types and build passed locally. GitHub Actions passed API and browser checks on isolated databases, including duplicate joins, concurrent edits, stale withdrawals, cancellation and QR ticket issuance after promotion. Atlas readiness passed without running test writes on the live database.
-- Refresh My tickets for updates. Bulk promotion size has not been load-tested. Exclusive partitions, audit controls and background job work remain pending. See [the decision](docs/decisions/0006-waitlist.md) and [interview notes](docs/interviews/phase-7.md).
+- See [the decision](docs/decisions/0006-waitlist.md) and [interview notes](docs/interviews/phase-7.md).
 
 ## Atlas cutover
 

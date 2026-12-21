@@ -16,7 +16,13 @@ At a crowded campus event, two volunteers can scan copies of the same ticket. Th
 
 Open a sold-out event while signed in and choose **Join waitlist**. Under **My tickets**, check your position or leave. A place in line reserves no seat. The list expires when registration closes.
 
-As organiser, find the waiting count under **Organise**, edit the event and increase capacity. Saving issues free tickets to the first people in line before any surplus seats become available. Refresh **My tickets** as the attendee to see your pass. Revoking a ticket still retains the seat. No email is sent.
+As organiser, find the waiting count under **Organise**, edit the event and increase capacity. Saving issues free tickets to the first people in line before any surplus seats become available. Refresh **My tickets** as the attendee to see your pass. Revoking a ticket still retains the seat. The promotion alert appears on **My tickets** and stays until marked as read. While open, the page checks for new alerts every 30 seconds.
+
+### Notification delivery
+
+Development writes a private preview under `.local/mail/promotion-<id>.txt`. No message goes to an external inbox. Keep previews private and use fictional accounts. Production currently provides in-app alerts only.
+
+With no Redis configuration, the development process checks Atlas every 15 seconds for pending previews. To exercise BullMQ, set `REDIS_URL` in the ignored environment file to a dedicated hosted TLS Redis endpoint with password authentication, no query parameters and no database path. Restart the API. No local Redis installation is required. The queue receives only a notice ID. Verify the [worker tests](apps/api/tests/notifications.test.ts), [queue integration test](apps/api/e2e/waitlist.spec.ts) and [retry design](docs/decisions/0007-notifications.md) before changing delivery.
 
 [Promotion transaction](docs/decisions/0006-waitlist.md) · [Interview exercise](docs/interviews/phase-7.md)
 

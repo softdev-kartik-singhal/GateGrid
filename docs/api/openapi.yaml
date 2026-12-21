@@ -410,6 +410,35 @@ paths:
             application/json:
               example: { data: { userId: '66f000000000000000000002', role: volunteer } }
         default: { $ref: '#/components/responses/Failure' }
+  /notifications:
+    get:
+      operationId: unreadPromotions
+      summary: Return up to 20 of the signed-in attendee's newest unread promotions
+      responses:
+        '200':
+          description: Alerts in descending creation order
+          content:
+            application/json:
+              example:
+                data:
+                  - id: '66f000000000000000000006'
+                    name: Campus Day
+                    createdAt: '2027-02-01T10:30:00.000Z'
+        default: { $ref: '#/components/responses/Failure' }
+  /notifications/{id}/read:
+    post:
+      operationId: markPromotionRead
+      summary: Acknowledge a promotion without changing its ticket
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+      requestBody: { $ref: '#/components/requestBodies/Empty' }
+      responses:
+        '204': { description: Acknowledged or no matching unread notice for the caller }
+        default: { $ref: '#/components/responses/Failure' }
   /events/waitlist:
     get:
       operationId: myWaitlist

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added persistent promotion alerts to My tickets, recipient-only acknowledgement, private development mail previews and an optional BullMQ delivery worker.
+
 ### Phase 7 · Waitlist
 
 - Added join, position, leave, organiser counts, expiry and automatic ticket issuance when capacity increases.

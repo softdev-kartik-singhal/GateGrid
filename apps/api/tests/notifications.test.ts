@@ -1,12 +1,11 @@
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mailbox } from '../src/features/notifications/jobs.js';
 import { it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { account, apiFixture } from './fixtures.js';
 import { Notice } from '../src/features/notifications/inbox.js';
-import { deliver, redisConnection } from '../src/features/notifications/jobs.js';
+import { deliver, mailbox, redisConnection } from '../src/features/notifications/jobs.js';
 import { Registration, Ticket } from '../src/features/registrations/models.js';
 
 const { create, post, client } = apiFixture();
@@ -51,6 +50,20 @@ it('recovers a failed preview and serializes competing delivery attempts', async
   await deliver(notice.id, send);
   expect(send).toHaveBeenCalledTimes(2);
   expect((await Notice.findById(notice.id).orFail()).preview).toBe('written');
+});
+it('stops retrying after the fifth failure and keeps the inbox item unread', async () => {
+  const { notice } = await setup();
+  const send = vi.fn().mockRejectedValue(new Error('unavailable'));
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await Notice.updateOne({ _id: notice.id }, { due: new Date(0) });
+    await expect(deliver(notice.id, send)).rejects.toThrow('Promotion preview failed');
+  }
+  await Notice.updateOne({ _id: notice.id }, { due: new Date(0) });
+  await deliver(notice.id, send);
+  expect(send).toHaveBeenCalledTimes(5);
+  const result = await Notice.findById(notice.id).orFail();
+  expect(result.preview).toBe('failed');
+  expect(result.readAt).toBeUndefined();
 });
 it('skips withdrawn tickets and rejects plaintext redis connections', async () => {
   expect(() => redisConnection('redis://example.test')).toThrow();
