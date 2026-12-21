@@ -17,6 +17,6 @@ Follow the numbered phases in Kartik’s brief. The nine-page GateGrid PDF descr
 
 ## Product boundaries
 
-Events default to online only. Organisers can enable provisional admission with a maximum 15-minute snapshot. This risks physical duplicate entry. Exclusive ownership trades availability for coordination. A gate shared by disconnected phones is not an exclusive partition. Never infer arrival order from device clocks.
+Events default to online only. Organisers can enable provisional admission with a maximum 15-minute snapshot. This risks physical duplicate entry. Exclusive entry now requires a fixed layout, one checkout per gate and explicit synced handoff. Lost-device recovery remains open. A gate shared by disconnected phones is not an exclusive partition. Never infer arrival order from device clocks.
 
 Open before launch — decide identity verification for organisers, retention and consent, windows for cancellation and re-entry, production roster lifetime and handoff, peak load targets, operator escalation and manual fallback. Initial assumptions are one general ticket per account per event, public registration until the entry window closes, single admission and no transfer. Use fictional Gwalior events only.

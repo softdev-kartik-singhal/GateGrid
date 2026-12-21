@@ -257,3 +257,30 @@ sequenceDiagram
     API-->>Owner: 409 STALE_ASSIGNMENT and reload team
   end
 ```
+
+## Exclusive gate checkout
+
+```mermaid
+sequenceDiagram
+  participant A as First scanner
+  participant DB as GateGrid and MongoDB
+  participant B as Replacement scanner
+  A->>DB: Reserve gate
+  DB-->>A: Roster ID without fingerprints
+  A->>A: Persist release handle in IndexedDB
+  A->>DB: Activate before deadline
+  DB-->>A: Gate-specific fingerprints
+  B->>DB: Check out same gate
+  DB-->>B: 409 Gate held
+  A->>A: Record offline scans and count atomically
+  A->>DB: Sync original scan IDs
+  DB-->>A: Durable decisions
+  A->>A: Seal after outbox drains
+  A->>DB: Release roster ID and count
+  alt Counts agree and all accepted
+    DB-->>A: 204 Released
+    B->>DB: Reserve and activate fresh roster
+  else Count mismatch or conflict
+    DB-->>A: 409 Hold entry
+  end
+```

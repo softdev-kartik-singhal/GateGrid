@@ -194,7 +194,7 @@ paths:
       operationId: myTickets
       summary: Retrieve the current account's tickets with public event details
       responses:
-        '200': { description: Ticket IDs, event data, statuses and expiration dates }
+        '200': { description: Tickets include entryGate for exclusive events }
         default: { $ref: '#/components/responses/Failure' }
   /events/{event}:
     get:
@@ -280,7 +280,7 @@ paths:
     post:
       operationId: prepareRoster
       summary: Bind the volunteer session and issue an open event snapshot for a permitted gate
-      description: Requires provisional entry. Expires in at most 15 minutes. More than 5000 eligible tickets returns 409.
+      description: Requires provisional or exclusive entry. Exclusive reservations return empty hashes until activation. Rosters expire in at most 15 minutes. More than 5000 eligible tickets returns 409.
       parameters:
         - { $ref: '#/components/parameters/Event' }
         - { $ref: '#/components/parameters/Write' }
@@ -306,18 +306,68 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [id, eventId, gateId, operator, issued, expires, hashes]
+                    required: [id, eventId, gateId, operator, issued, expires, hashes, exclusive]
                     properties:
                       id: { $ref: '#/components/schemas/Uuid' }
                       eventId: { $ref: '#/components/schemas/Id' }
                       operator: { $ref: '#/components/schemas/Id' }
                       gateId: { $ref: '#/components/schemas/GateId' }
+                      exclusive: { type: boolean }
                       issued: { type: integer }
                       expires: { type: integer }
                       hashes:
                         type: array
                         maxItems: 5000
                         items: { type: string, pattern: '^[a-f0-9]{64}$' }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/roster/activate:
+    post:
+      operationId: activateRoster
+      summary: Activate an exclusive reservation within one minute after persisting the roster ID
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gateId, rosterId]
+              additionalProperties: false
+              properties:
+                gateId: { $ref: '#/components/schemas/GateId' }
+                rosterId: { $ref: '#/components/schemas/Uuid' }
+            example: { gateId: main, rosterId: 724670fb-8d37-4f61-a614-33c39fd488ec }
+      responses:
+        '200':
+          description: Fingerprints for the reserved gate returned once
+          content:
+            application/json:
+              example: { data: { hashes: [] } }
+        default: { $ref: '#/components/responses/Failure' }
+  /events/{event}/roster/release:
+    post:
+      operationId: releaseRoster
+      summary: Release a sealed exclusive roster after all local entries are confirmed
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rosterId, count]
+              additionalProperties: false
+              properties:
+                rosterId: { $ref: '#/components/schemas/Uuid' }
+                count: { type: integer, minimum: 0, maximum: 5000 }
+            example: { rosterId: 724670fb-8d37-4f61-a614-33c39fd488ec, count: 12 }
+      responses:
+        '204': { description: Released or no longer held by this roster }
+        '409': { description: Hold entry because counts differ or an observation was rejected }
         default: { $ref: '#/components/responses/Failure' }
   /events/{event}/team:
     parameters:
@@ -333,6 +383,7 @@ paths:
               example:
                 data:
                   policy: provisional
+                  checkedOut: []
                   gates: [{ id: main, name: Main entrance }]
                   members:
                     - {
@@ -354,7 +405,7 @@ paths:
     post:
       operationId: manageEventTeam
       summary: Manage gates, verified volunteers or active tickets as owner
-      description: Duplicate assignment returns 409 ALREADY_ASSIGNED. Reassign clears the scanner binding and increments revision. Stale moves and removals return 409 STALE_ASSIGNMENT. Revocation preserves the seat.
+      description: Exclusive entry requires zero bookings and freezes gate order and policy. Duplicate assignment returns 409 ALREADY_ASSIGNED. Reassign clears the scanner binding and increments revision. Stale moves and removals return 409 STALE_ASSIGNMENT. Revocation preserves the seat.
       parameters:
         - { $ref: '#/components/parameters/Write' }
       requestBody:
@@ -368,7 +419,7 @@ paths:
                   additionalProperties: false
                   properties:
                     action: { const: policy }
-                    policy: { type: string, enum: [online_only, provisional] }
+                    policy: { type: string, enum: [online_only, provisional, exclusive] }
                 - type: object
                   required: [action, name]
                   additionalProperties: false
@@ -535,6 +586,7 @@ paths:
         Repeat the exact body after a lost reply. A second physical scan needs
         a fresh scanId. HTTP 200 means a decision was returned. Check decision
         before admitting anyone. A new physical attempt can be a duplicate.
+        Exclusive gates reject WRONG_PARTITION and GATE_CHECKED_OUT with HTTP 409.
       parameters:
         - { $ref: '#/components/parameters/Write' }
         - { $ref: '#/components/parameters/Event' }

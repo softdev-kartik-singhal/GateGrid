@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added exclusive gate routing on passes and PDFs, one offline checkout per gate, durable activation and checked scanner handoff.
+
 - Volunteer reassignment now requires explicit confirmation and a current revision. Duplicate email assignment returns 409. Owners can review recent access changes.
 
 - Added persistent promotion alerts to My tickets, recipient-only acknowledgement, private development mail previews and an optional BullMQ delivery worker.

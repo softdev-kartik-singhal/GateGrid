@@ -135,3 +135,9 @@ General audit logs and delivery records need separate actors, privacy rules and 
 - Membership revision starts at zero, including pre-existing assignments. Reassignment increments it and unsets client and boundUntil. Binding a scanner leaves the revision unchanged.
 - Event accessSequence orders access changes independently of the event editor revision.
 - AccessChange records event, sequence, actor, volunteer, action, optional from and to gate IDs, and server time at. The unique event and descending sequence index supports the owner’s latest 20 entries. No emails, session credentials, or tickets are copied into history.
+
+## Exclusive entry
+
+Event policy accepts exclusive. Gate order freezes at activation. Event checkouts store gateId, rosterId, operator and an optional activateBy timestamp. Its absence means the checkout was activated and requires explicit release. Expired unactivated reservations are ignored and cleaned on subsequent checkout. Exclusive scans increment partitionVersion to conflict with checkout and release.
+
+A partial index over event, rosterId, operator and decision supports release counts for scans with receipts. Dexie roster records optionally include exclusive, count and sealed. These fields require no index migration. The existing observation transaction increments count. Sealing prevents further offline use even if a release response is lost.

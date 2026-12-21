@@ -59,9 +59,18 @@ Use fictional tickets and a dedicated browser profile. **Keep browser data until
 4. In Chrome DevTools, select **Network → Offline**. Refresh the scanner. Enter the ticket ID and look for the amber provisional result and pending count. Reload and try again to see a local duplicate.
 5. Restore connectivity with the same account signed in. Wait for **0 pending sync** and expand **Last sync** to see the ten most recent results. Use **Sync now** to retry. If access was removed, contact the organiser before trying again. Prepare a fresh roster before the next outage.
 
+## Rehearse exclusive entry
+
+1. Publish a fictional event. Under **Organise → Gates & volunteers**, add every gate and choose **Enable exclusive entry** before anyone books. This permanently fixes the layout and policy for that event.
+2. Book a ticket. **My tickets** and the downloaded PDF show its assigned entrance. Online scans at any other gate are refused.
+3. Open the assigned gate while online and choose **Check out gate**. Wait for the roster expiry time before disconnecting. One browser profile can hold one exclusive roster. Other scanners cannot check out or admit online at the same gate.
+4. Go offline in Chrome and scan the ticket. Reconnect, wait for **0 pending sync**, then choose **Release gate** on that scanner before signing out. Retry release after a dropped reply. A replacement scanner receives a fresh roster excluding confirmed tickets.
+
+**Hold entry if release fails.** An activated checkout remains locked after its 15-minute scanning window. A lost device, deleted storage or conflicting observations can close the lane. Keep the original browser data. See the [protocol and limits](docs/decisions/0009-exclusive.md).
+
 ## Reproduce a conflict
 
-Prepare two separate browser profiles as the event owner. Disconnect both, present the same fictional ticket in A then B, reconnect B and wait for confirmation before reconnecting A. For an unused ticket in an open event, B wins the server claim. A reports a duplicate conflict. In **Organise → Conflict review**, refresh the report and mark the incident reviewed. Both observations remain recorded. Reviewing a conflict leaves the confirmed count unchanged.
+For an event with provisional entry enabled, prepare two separate browser profiles as the event owner. Disconnect both, present the same fictional ticket in A then B, reconnect B and wait for confirmation before reconnecting A. For an unused ticket in an open event, B wins the server claim. A reports a duplicate conflict. In **Organise → Conflict review**, refresh the report and mark the incident reviewed. Both observations remain recorded. Reviewing a conflict leaves the confirmed count unchanged.
 
 The server checks permissions and ticket validity again during upload. A closed event, revoked ticket, policy change or missing roster evidence can require review. Older Phase 4 rosters have no server receipt. [Reconciliation decisions](docs/decisions/0004-reconciliation.md) · [Interview questions](docs/interviews/phase-5.md)
 

@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Exclusive offline gates
+
+- Added opt-in fixed gate routing before booking, gate labels on passes and PDFs, two-step checkout, conflict checks and explicit synced release. See the [design](docs/decisions/0009-exclusive.md) and [interview notes](docs/interviews/phase-7.md).
+- Local format, lint, types, build and Atlas readiness passed. OpenAPI parsed with 33 paths. [CI on 1b176b1](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50758797508) passed backend and Chrome tests including competing checkout, abandoned reservation, wrong gate, replay, offline reload, lost release response and two-profile provisional sync. PDF layout and physical devices have not been manually checked.
+- Activated lanes can stay closed after device loss, a rejected scan or storage deletion. The browser count assumes a cooperating client. Exclusive writes contend on the event. Load testing, operational recovery and administrative audit coverage remain open.
+
 ## Phase 7 · Volunteer reassignment and access history
 
 - Owners can explicitly move volunteers or release a binding at the same gate. Revision checks protect against stale removals and moves. The owner’s team view shows the last 20 committed changes. See the [decision](docs/decisions/0008-access.md) and [interview notes](docs/interviews/phase-7.md).

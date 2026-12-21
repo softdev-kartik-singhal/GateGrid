@@ -17,3 +17,11 @@ A transaction can run successfully on a stale human decision. Two organiser tabs
 ## Does releasing a scanner binding stop a disconnected phone?
 
 No. A disconnected phone cannot see the change until it reconnects or its roster expires. Stop scanning, sync pending work and sign out first. For exclusive offline scanning, a new device must also know which tickets the previous one already admitted.
+
+## Why keep the gate closed after an offline roster expires?
+
+A scanner can admit a person one second before expiry and remain disconnected. A new scanner would still see that ticket as unused. Waiting for the original scanner to upload, seal and release prevents that overlap for cooperating devices. The cost is availability if the phone is lost.
+
+## Why use a separate activation request?
+
+The server cannot tell whether a download response reached IndexedDB. The first response contains a short reservation and no usable list. Only after persisting the release handle does the browser request fingerprints. An interrupted first request expires safely. An interrupted activation can be released from the original browser.
