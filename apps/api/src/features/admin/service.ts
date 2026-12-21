@@ -45,7 +45,7 @@ export async function changeAdmin([action, account]: z.infer<typeof command>) {
   );
 }
 
-function requireAdmin(actor: Actor) {
+export function requireAdmin(actor: Actor) {
   if (!actor.admin || !actor.verified) throw new HttpError(403, 'ADMIN_REQUIRED');
 }
 

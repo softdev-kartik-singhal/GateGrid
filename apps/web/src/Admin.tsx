@@ -1,3 +1,4 @@
+import { ReportQueue } from './ReportQueue';
 import { AccountControls, reasons } from './AccountControls';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
@@ -90,6 +91,7 @@ export default function Admin() {
           </div>
         ))}
       </div>
+      <ReportQueue user={me.data.userId} />
       <AccountControls key={me.data.userId} />
       <section className="panel stack">
         <h3>Administrative history</h3>

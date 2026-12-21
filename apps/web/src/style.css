@@ -989,3 +989,23 @@ summary {
 .opsHero progress::-webkit-progress-value {
   background: #41d5b4;
 }
+.reportCase.opsRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+}
+.reportCase.opsRow > :last-child {
+  text-align: left;
+}
+.reportCase p {
+  white-space: pre-wrap;
+}
+
+.reportForm summary {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.reportForm label {
+  min-width: 0;
+}

@@ -27,6 +27,7 @@ export type EventInfo = {
   visibility?: 'private' | 'public';
   invitations?: string[];
   revision?: number;
+  canReport?: boolean;
 };
 export type Ticket = {
   entryGate?: string;
@@ -63,6 +64,10 @@ const messages: Record<string, string> = {
   NO_ACTIVE_TICKET: 'No active ticket with that ID for this event.',
   BELOW_BOOKINGS: 'Capacity cannot be lower than the booking count.',
   STALE_EDIT: 'This event changed. Reload before editing again.',
+  OWN_EVENT: 'You cannot report your own event.',
+  REPORT_EXISTS: 'You already reported this version of the event.',
+  REPORT_REVIEWED: 'Another reviewer has recorded a decision. Reload reports.',
+  INDEPENDENT_REVIEW: 'Another administrator must review this report.',
   EVENT_CANCELLED: 'This event has been cancelled.',
   TICKETS_ISSUED: 'Existing tickets require the original dates, visibility and invited addresses.',
   MAIL_UNAVAILABLE: 'Email delivery is unavailable in this environment.',

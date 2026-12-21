@@ -1,4 +1,4 @@
-import mongoose, { type Types } from 'mongoose';
+import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import type { Actor } from '../auth/service.js';
@@ -26,24 +26,7 @@ export async function changeEvent(
       }
       if ((old.revision ?? 0) !== change.revision) throw new HttpError(409, 'STALE_EDIT');
       if (change.action === 'cancel') {
-        await Event.updateOne(
-          { _id: id },
-          {
-            $set: {
-              state: 'cancelled',
-              ...(old.state === 'draft' ? { visibility: 'private', invitations: [] } : {}),
-            },
-            $inc: { revision: 1 },
-          },
-          { session },
-        );
-        // An overlapping claim writes the same ticket and must resolve before either transaction commits.
-        await Ticket.updateMany(
-          { event: id, status: 'active' },
-          { $set: { status: 'cancelled' } },
-          { session },
-        );
-        await Waiting.deleteMany({ event: id }, { session });
+        await cancelEvent(id, old.state === 'draft', session);
         return { state: 'cancelled' };
       }
       const next = change.event;
@@ -87,4 +70,25 @@ export async function changeEvent(
     },
     { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } },
   );
+}
+
+export async function cancelEvent(id: Types.ObjectId, draft: boolean, session: ClientSession) {
+  await Event.updateOne(
+    { _id: id },
+    {
+      $set: {
+        state: 'cancelled',
+        ...(draft ? { visibility: 'private', invitations: [] } : {}),
+      },
+      $inc: { revision: 1 },
+    },
+    { session },
+  );
+  // An overlapping claim writes the same ticket and must resolve before either transaction commits.
+  await Ticket.updateMany(
+    { event: id, status: 'active' },
+    { $set: { status: 'cancelled' } },
+    { session },
+  );
+  await Waiting.deleteMany({ event: id }, { session });
 }

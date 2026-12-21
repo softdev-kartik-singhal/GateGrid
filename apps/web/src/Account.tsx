@@ -1,3 +1,4 @@
+import { EventReport } from './EventReport';
 import { Pass } from './Pass';
 import { VerifyPrompt } from './Recovery';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -164,6 +165,13 @@ export function Details() {
             </Link>
           )}
           {action.error && <p role="alert">{action.error.message}</p>}
+          {user && e.canReport && (
+            <EventReport
+              key={user.userId + '-' + e.revision}
+              event={e._id}
+              revision={e.revision ?? 0}
+            />
+          )}
         </div>
       </div>
     </>

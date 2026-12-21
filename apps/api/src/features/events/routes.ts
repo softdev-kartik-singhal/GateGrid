@@ -1,3 +1,4 @@
+import { submission, submitReport } from '../admin/reports.js';
 import { changeAccess } from './access.js';
 import { join, positions } from '../registrations/waitlist.js';
 import { Waiting } from '../registrations/models.js';
@@ -23,6 +24,14 @@ const key = z.uuidv4().toLowerCase();
 const volunteer = z.strictObject({ userId: objectId });
 const empty = z.strictObject({});
 export const eventRoutes = Router();
+eventRoutes.post('/:event/reports', async (req, res) => {
+  await submitReport(
+    await currentActor(req),
+    objectId.parse(req.params.event),
+    submission.parse(req.body),
+  );
+  res.status(204).end();
+});
 eventRoutes.use('/:event', (req, res, next) => {
   const id = req.params.event;
   if (req.method !== 'GET' && /^[a-f0-9]{24}$/i.test(id)) {

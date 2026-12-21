@@ -63,10 +63,14 @@ export async function access(userId?: Types.ObjectId, session: ClientSession | n
 }
 export async function details(id: Types.ObjectId, userId?: Types.ObjectId) {
   const event = await Event.findOne({ _id: id, state: { $ne: 'draft' }, ...(await access(userId)) })
-    .select(fields)
+    .select(fields + ' owner')
     .lean();
   if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND');
-  return event;
+  const { owner, ...listing } = event;
+  return {
+    ...listing,
+    canReport: !!userId && event.state === 'published' && !owner.equals(userId),
+  };
 }
 export async function tickets(attendee: Types.ObjectId) {
   const bookings = await Registration.find({ attendee }).select('_id').lean();
