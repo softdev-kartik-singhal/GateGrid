@@ -29,7 +29,13 @@ export function Team({ id }: { id: string }) {
   const { data, error } = useQuery({
     queryKey: ['team', id],
     queryFn: () =>
-      api<{ policy: string; gates: Gate[]; members: Member[]; history: Change[] }>(path),
+      api<{
+        checkedOut: string[];
+        policy: string;
+        gates: Gate[];
+        members: Member[];
+        history: Change[];
+      }>(path),
   });
   const change = useMutation({
     mutationFn: (input: Record<string, string | number>) => api(path, input),
@@ -44,6 +50,7 @@ export function Team({ id }: { id: string }) {
   if (!data) return <p>{error?.message ?? 'Loading team…'}</p>;
   const gateName = (key: string | undefined) =>
     data.gates.find((g) => g.id === key)?.name ?? 'Unknown gate';
+  const exclusive = data.policy === 'exclusive';
   const busy = change.isPending;
   return (
     <div className="crew stack">
@@ -57,45 +64,77 @@ export function Team({ id }: { id: string }) {
         {data.gates.map((g) => (
           <span className="gateTag" key={g.id}>
             {g.name}
+            {data.checkedOut.includes(g.id) ? ' · Checked out' : ''}
           </span>
         ))}
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          change.mutate({ action: 'add', name });
-        }}
-      >
-        <input
-          required
-          aria-label="Gate name"
-          placeholder="New gate name"
-          value={name}
-          maxLength={48}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button disabled={busy} className="btn">
-          Add gate
-        </button>
-      </form>
+      {!exclusive && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            change.mutate({ action: 'add', name });
+          }}
+        >
+          <input
+            required
+            aria-label="Gate name"
+            placeholder="New gate name"
+            value={name}
+            maxLength={48}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button disabled={busy} className="btn">
+            Add gate
+          </button>
+        </form>
+      )}
       <strong>Offline entry</strong>
-      <p>
-        Provisional scans can admit a copied or recently revoked ticket. Prepared devices can keep
-        scanning for up to 15 minutes after access changes. Keep browser data until all pending
-        scans have synced.
-      </p>
-      <button
-        className="secondary"
-        disabled={busy}
-        onClick={() =>
-          change.mutate({
-            action: 'policy',
-            policy: data.policy === 'provisional' ? 'online_only' : 'provisional',
-          })
-        }
-      >
-        {data.policy === 'provisional' ? 'Require online entry' : 'Enable provisional entry'}
-      </button>
+      {exclusive ? (
+        <p>
+          Exclusive entry · Tickets are assigned to fixed gates. One device can check out each gate.
+          Sync and release it on that device before switching scanners or moving a volunteer. A lost
+          device can close the gate.
+        </p>
+      ) : (
+        <>
+          <p>
+            Provisional scans can admit a copied or recently revoked ticket. Prepared devices can
+            keep scanning for up to 15 minutes after access changes. Keep browser data until all
+            pending scans have synced.
+          </p>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() =>
+              change.mutate({
+                action: 'policy',
+                policy: data.policy === 'provisional' ? 'online_only' : 'provisional',
+              })
+            }
+          >
+            {data.policy === 'provisional' ? 'Require online entry' : 'Enable provisional entry'}
+          </button>
+          <p>
+            Before the first booking, add all gates, then choose exclusive entry to route each
+            ticket to one gate. The layout and policy become permanent. An offline checkout blocks
+            all other scanners at that gate until released.
+          </p>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              if (
+                confirm(
+                  'Permanently fix this gate layout and require each ticket to use its assigned entrance?',
+                )
+              )
+                change.mutate({ action: 'policy', policy: 'exclusive' });
+            }}
+          >
+            Enable exclusive entry
+          </button>
+        </>
+      )}
       <strong>Volunteers</strong>
       <p>
         Assign an existing verified account. Before reassigning, stop the old scanner, sync pending

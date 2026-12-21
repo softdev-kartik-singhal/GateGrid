@@ -1,6 +1,7 @@
 import { usePresence } from './presence';
 import { SyncPanel, type SyncState } from './SyncPanel';
 import {
+  db,
   useStorage,
   prepareShell,
   beginPreparation,
@@ -88,7 +89,7 @@ export function Scanner({ sync }: { sync: SyncState }) {
     if (!online || !roster || !events.data) return;
     const assignment = events.data.find((e) => e.id === roster.eventId);
     if (
-      assignment?.policy !== 'provisional' ||
+      assignment?.policy !== (roster.exclusive ? 'exclusive' : 'provisional') ||
       !assignment.gates.some((g) => g.id === roster.gateId) ||
       me.data?.userId !== roster.operator
     ) {
@@ -114,7 +115,7 @@ export function Scanner({ sync }: { sync: SyncState }) {
     const assigned = {
       id: active.eventId,
       name: active.name,
-      policy: 'provisional',
+      policy: active.exclusive ? 'exclusive' : 'provisional',
       gates: [{ id: active.gateId, name: active.gate }],
     };
     return (
@@ -149,6 +150,7 @@ export function Scanner({ sync }: { sync: SyncState }) {
     <section className="scanner">
       <h2>Gate scanner</h2>
       {counter}
+      {roster?.exclusive && roster.operator === me.data.userId && <Release roster={roster} />}
       {events.isLoading ? (
         <p>Loading assignments…</p>
       ) : events.error ? (
@@ -207,6 +209,8 @@ function Station({
   const prepared = roster?.eventId === event.id && roster.gateId === gate ? roster : undefined;
   const prepare = useMutation({
     mutationFn: async () => {
+      if ((await db.roster.toCollection().first())?.exclusive)
+        throw new Error('Release the previous gate on this device first.');
       const generation = beginPreparation();
       await prepareShell();
       const snapshot = await api<Snapshot>('events/' + event.id + '/roster', { gateId: gate });
@@ -235,7 +239,7 @@ function Station({
           return { decision: 'storage' };
         }
       }
-      lockRoster();
+      if (!prepared?.exclusive) lockRoster();
       try {
         if (await pendingTicket(event.id, body.ticketId)) return { decision: 'localDuplicate' };
       } catch {
@@ -251,7 +255,8 @@ function Station({
   });
   const result = scan.data?.decision;
   const ready = prepared && usable(prepared);
-  const blocked = (!online && !ready) || scan.isPending || prepare.isPending;
+  const blocked =
+    (online && !!prepared?.exclusive) || (!online && !ready) || scan.isPending || prepare.isPending;
   function read(raw: string) {
     show(false);
     if (blocked || online !== navigator.onLine) return;
@@ -320,27 +325,40 @@ function Station({
           </select>
         </label>
       </div>
-      {online && event.policy === 'provisional' && scan.isIdle && !camera && (
-        <>
-          <button
-            className="secondary"
-            disabled={prepare.isPending}
-            onClick={() => prepare.mutate()}
-          >
-            {prepare.isPending
-              ? 'Saving roster…'
-              : ready
-                ? 'Refresh offline roster'
-                : 'Prepare offline scanner'}
-          </button>
-          {prepare.error && <p role="alert">Preparation failed. {prepare.error.message}</p>}
-        </>
+      {event.policy === 'exclusive' && (
+        <p>
+          Exclusive gate · Only passes assigned here can enter. Check out this gate before
+          disconnecting. After scanning, reconnect, sync and release the gate on this device.
+        </p>
       )}
+      {online &&
+        (event.policy === 'provisional' || (event.policy === 'exclusive' && !prepared)) &&
+        scan.isIdle &&
+        !camera && (
+          <>
+            <button
+              className="secondary"
+              disabled={prepare.isPending}
+              onClick={() => prepare.mutate()}
+            >
+              {prepare.isPending
+                ? 'Saving roster…'
+                : ready
+                  ? 'Refresh offline roster'
+                  : event.policy === 'exclusive'
+                    ? 'Check out gate'
+                    : 'Prepare offline scanner'}
+            </button>
+            {prepare.error && <p role="alert">Preparation failed. {prepare.error.message}</p>}
+          </>
+        )}
       {ready && (
         <p className="muted">
           Roster valid until {new Date(prepared.expires).toLocaleTimeString()}.{' '}
           {online
-            ? 'An online scan or reconnection clears offline access.'
+            ? prepared.exclusive
+              ? 'Disconnect to scan this roster.'
+              : 'An online scan or reconnection clears offline access.'
             : 'Other devices and recent revocations are unknown.'}
         </p>
       )}
@@ -455,6 +473,50 @@ function Station({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// Seal in the same store used by observe() before requesting a handoff.
+// A failed or interrupted release stays sealed and can be replayed.
+function Release({ roster }: { roster: Roster }) {
+  const release = useMutation({
+    mutationFn: async () => {
+      const count = await db.transaction('rw', db.roster, db.outbox, async () => {
+        const current = await db.roster.get(roster.id);
+        if (!current?.exclusive) throw new Error('Check the current roster.');
+        if (
+          await db.outbox
+            .where('[operator+eventId]')
+            .equals([current.operator, current.eventId])
+            .count()
+        )
+          throw new Error('Finish syncing this event before releasing.');
+        await db.roster.update(current.id, { sealed: true });
+        return current.count ?? 0;
+      });
+      if (currentRoster() === roster.id) lockRoster();
+      await api('events/' + roster.eventId + '/roster/release', { rosterId: roster.id, count });
+      await db.transaction('rw', db.roster, db.eligible, async () => {
+        if ((await db.roster.delete(roster.id).then(() => db.roster.count())) === 0)
+          await db.eligible.clear();
+      });
+      void cache.invalidateQueries({ queryKey: ['team', roster.eventId] });
+    },
+  });
+  return (
+    <div className="panel stack">
+      <strong>
+        {roster.name} · {roster.gate} checked out
+      </strong>
+      <p>
+        Stop scanning and sync before releasing. Expiry alone keeps the gate locked. Keep this
+        browser’s data until release succeeds.
+      </p>
+      <button disabled={release.isPending} className="secondary" onClick={() => release.mutate()}>
+        Release gate
+      </button>
+      {release.error && <p role="alert">{release.error.message}</p>}
     </div>
   );
 }

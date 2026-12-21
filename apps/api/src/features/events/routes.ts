@@ -3,7 +3,7 @@ import { join, positions } from '../registrations/waitlist.js';
 import { Waiting } from '../registrations/models.js';
 import { analytics, csv } from '../operations/report.js';
 import { sync, batchInput, report, review, reviewInput, reviewQuery } from '../scans/sync.js';
-import { roster, rosterInput } from './roster.js';
+import { roster, rosterInput, release, releaseInput } from './roster.js';
 import { scannerEvents, manage, team, command } from './gates.js';
 import { catalogue, details, filters, tickets } from './catalog.js';
 import { Router } from 'express';
@@ -74,6 +74,14 @@ eventRoutes.get('/tickets', async (req, res) => {
 });
 eventRoutes.get('/scanner', async (req, res) => {
   res.json({ data: await scannerEvents(await currentActor(req)) });
+});
+eventRoutes.post('/:event/roster/release', async (req, res) => {
+  await release(
+    await currentActor(req),
+    objectId.parse(req.params.event),
+    releaseInput.parse(req.body),
+  );
+  res.status(204).end();
 });
 eventRoutes.post('/:event/roster', async (req, res) => {
   res.json({

@@ -1,3 +1,4 @@
+import { assignedGate } from './partitions.js';
 import { z } from 'zod';
 import { User } from '../auth/models.js';
 import type { ClientSession, Types } from 'mongoose';
@@ -69,9 +70,18 @@ export async function details(id: Types.ObjectId, userId?: Types.ObjectId) {
 }
 export async function tickets(attendee: Types.ObjectId) {
   const bookings = await Registration.find({ attendee }).select('_id').lean();
-  return Ticket.find({ registration: { $in: bookings.map((b) => b._id) } })
+  const passes = await Ticket.find({ registration: { $in: bookings.map((b) => b._id) } })
     .select('event ticketId status validUntil')
-    .populate('event', fields)
+    .populate<{ event: { policy: string; gates: { _id: Types.ObjectId; name: string }[] } }>(
+      'event',
+      fields + ' policy gates',
+    )
     .sort({ validFrom: -1 })
     .lean();
+  return passes.map((pass) => ({
+    ...pass,
+    ...(pass.event.policy === 'exclusive'
+      ? { entryGate: assignedGate(pass.event, pass.ticketId).name }
+      : {}),
+  }));
 }

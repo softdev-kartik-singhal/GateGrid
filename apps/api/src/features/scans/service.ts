@@ -1,3 +1,4 @@
+import { assignedGate } from '../events/partitions.js';
 import { fingerprint } from '../events/roster.js';
 import { Event } from '../events/models.js';
 import { RosterReceipt, Conflict } from './models.js';
@@ -71,7 +72,9 @@ async function verifyRoster(
   }).session(session);
   if (!receipt) return { decision: 'unverified', canonical: null };
   const info = await Event.findById(event).select('policy').session(session).lean();
-  return info?.policy === 'provisional' ? null : { decision: 'policy_changed', canonical: null };
+  return info?.policy === 'provisional' || info?.policy === 'exclusive'
+    ? null
+    : { decision: 'policy_changed', canonical: null };
 }
 export async function scan(
   event: Types.ObjectId,
@@ -82,7 +85,7 @@ export async function scan(
   const receivedAt = new Date();
   const { scanId, ticketId, capturedAt } = input;
   async function processObservation(session: ClientSession) {
-    await requireScanner(actor, event, input.gateId, session);
+    const { info } = await requireScanner(actor, event, input.gateId, session);
     const saved = await Scan.findOne({ event, scanId }).session(session).lean();
     if (saved) {
       if (
@@ -95,6 +98,19 @@ export async function scan(
         throw new HttpError(409, 'SCAN_ID_REUSED');
       }
       return { scanId, decision: saved.decision, canonical: saved.canonical };
+    }
+    if (info.policy === 'exclusive') {
+      if (assignedGate(info, ticketId).id !== input.gateId)
+        throw new HttpError(409, 'WRONG_PARTITION');
+      const checkout = info.checkouts?.find((c) => c.gateId === input.gateId);
+      if (
+        rosterId
+          ? !checkout || checkout.rosterId !== rosterId || !checkout.operator.equals(actor.userId)
+          : !!checkout
+      )
+        throw new HttpError(409, 'GATE_CHECKED_OUT');
+      // Conflict with a concurrent checkout or release, then re-evaluate on retry.
+      await Event.updateOne({ _id: event }, { $inc: { partitionVersion: 1 } }, { session });
     }
     const refusal = rosterId ? await verifyRoster(event, actor, input, rosterId, session) : null;
     const result = refusal ?? (await claim(event, input, session));

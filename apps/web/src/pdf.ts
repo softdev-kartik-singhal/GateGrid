@@ -2,7 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { date, time, type Ticket } from './api';
 
 // Rasterize browser-shaped text to preserve venue names outside the PDF base fonts.
-export async function savePass({ event: e, ticketId }: Ticket, qr: HTMLCanvasElement) {
+export async function savePass({ event: e, ticketId, entryGate }: Ticket, qr: HTMLCanvasElement) {
   await document.fonts.ready;
   const sheet = document.createElement('canvas');
   sheet.width = 1080;
@@ -50,7 +50,12 @@ export async function savePass({ event: e, ticketId }: Ticket, qr: HTMLCanvasEle
   c.fillStyle = '#505f78';
   c.font = '28px sans-serif';
   c.fillText('Single entry · Keep this ticket private', 540, 1400);
-  c.fillText('Admission subject to online validation', 540, 1450);
+  c.fillText(
+    entryGate ? 'Entry gate · ' + entryGate : 'Admission subject to online validation',
+    540,
+    1450,
+    940,
+  );
   const pdf = await PDFDocument.create();
   const image = await pdf.embedPng(sheet.toDataURL('image/png'));
   pdf.addPage([540, 768]).drawImage(image, { x: 0, y: 0, width: 540, height: 768 });

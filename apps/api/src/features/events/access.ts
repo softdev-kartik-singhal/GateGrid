@@ -79,6 +79,11 @@ export function changeAccess(actor: Actor, event: Types.ObjectId, input: Change)
       const member = await Membership.findOne({ _id: input.membership, event }).session(session);
       if (!member || member.revision !== input.revision)
         throw new HttpError(409, 'STALE_ASSIGNMENT');
+      if (
+        input.action === 'reassign' &&
+        info.checkouts?.some((c) => c.operator.equals(member.user))
+      )
+        throw new HttpError(409, 'GATE_CHECKED_OUT');
       await new AccessChange({
         ...record,
         action: input.action,

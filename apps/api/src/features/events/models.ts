@@ -2,6 +2,14 @@ import { Schema, model } from 'mongoose';
 
 const events = new Schema(
   {
+    partitionVersion: { type: Number, default: 0 },
+    checkouts: [
+      {
+        gateId: { type: String, required: true },
+        rosterId: { type: String, required: true },
+        operator: { type: Schema.Types.ObjectId, required: true },
+      },
+    ],
     accessSequence: { type: Number, default: 0 },
     waitSequence: { type: Number, default: 0 },
     gates: [{ name: { type: String, required: true }, key: { type: String, required: true } }],
@@ -23,7 +31,7 @@ const events = new Schema(
     closesAt: { type: Date, required: true },
     policy: {
       type: String,
-      enum: ['online_only', 'provisional'],
+      enum: ['online_only', 'provisional', 'exclusive'],
       default: 'online_only',
       required: true,
     },

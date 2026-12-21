@@ -28,11 +28,23 @@ export type EventInfo = {
   invitations?: string[];
   revision?: number;
 };
-export type Ticket = { event: EventInfo; ticketId: string; status: string; validUntil: string };
+export type Ticket = {
+  entryGate?: string;
+  event: EventInfo;
+  ticketId: string;
+  status: string;
+  validUntil: string;
+};
 export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: string };
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {
+  WRONG_PARTITION: 'Wrong gate. Check the entrance printed on the pass.',
+  GATE_CHECKED_OUT: 'Offline scanner holds this gate. Sync and release it on the original device.',
+  PARTITION_FIXED:
+    'Choose exclusive entry before the first booking. Once chosen, gate layout and policy are fixed.',
+  HANDOFF_BLOCKED:
+    'Scan totals differ or a conflict needs attention. Hold entry and contact the organiser.',
   OFFLINE_DISABLED: 'Offline entry requires an open event with provisional admission enabled.',
   ROSTER_TOO_LARGE: 'Over 5,000 eligible tickets. Keep scanning online.',
   ALREADY_ASSIGNED: 'Already assigned. Use Reassign to change the gate or release the session.',

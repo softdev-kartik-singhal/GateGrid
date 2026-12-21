@@ -12,7 +12,10 @@ export const gateId = z.string().regex(/^(main|[a-f0-9]{24})$/);
 const membership = z.string().regex(/^[a-f0-9]{24}$/);
 const revision = z.int().nonnegative();
 export const command = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('policy'), policy: z.enum(['online_only', 'provisional']) }),
+  z.strictObject({
+    action: z.literal('policy'),
+    policy: z.enum(['online_only', 'provisional', 'exclusive']),
+  }),
   z.strictObject({ action: z.literal('add'), name: z.string().trim().min(1).max(48) }),
   z.strictObject({
     action: z.literal('assign'),
@@ -36,6 +39,7 @@ export async function team(actor: Actor, event: Types.ObjectId) {
     .populate<{ user: { email: string; _id: Types.ObjectId } | null }>('user', 'email')
     .lean();
   return {
+    checkedOut: info.checkouts?.map((c) => c.gateId) ?? [],
     history: await recentAccess(event),
     policy: info.policy,
     gates: gates(info),
@@ -56,7 +60,16 @@ export async function manage(actor: Actor, event: Types.ObjectId, input: z.infer
   const info = await ownedEvent(actor, event);
   if (info.state === 'cancelled') throw new HttpError(409, 'EVENT_CANCELLED');
   if (input.action === 'policy') {
-    await Event.updateOne({ _id: event }, { $set: { policy: input.policy } });
+    const changed = await Event.updateOne(
+      {
+        _id: event,
+        state: 'published',
+        policy: { $ne: 'exclusive' },
+        ...(input.policy === 'exclusive' ? { $expr: { $eq: ['$remaining', '$capacity'] } } : {}),
+      },
+      { $set: { policy: input.policy } },
+    );
+    if (!changed.matchedCount) throw new HttpError(409, 'PARTITION_FIXED');
     return { policy: input.policy };
   }
   if (input.action === 'revoke') {
@@ -71,7 +84,12 @@ export async function manage(actor: Actor, event: Types.ObjectId, input: z.infer
     const key = input.name.toLowerCase();
     if (key === 'main entrance') throw new HttpError(409, 'GATE_EXISTS');
     const added = await Event.updateOne(
-      { _id: event, 'gates.key': { $ne: key }, 'gates.30': { $exists: false } },
+      {
+        _id: event,
+        policy: { $ne: 'exclusive' },
+        'gates.key': { $ne: key },
+        'gates.30': { $exists: false },
+      },
       { $push: { gates: { name: input.name, key } } },
     );
     if (!added.matchedCount) throw new HttpError(409, 'GATE_EXISTS');
@@ -107,10 +125,13 @@ export async function requireScanner(
   gate: string,
   session: ClientSession,
 ) {
-  const info = await Event.findById(event).select('owner gates state').session(session).lean();
+  const info = await Event.findById(event)
+    .select('owner gates state policy checkouts')
+    .session(session)
+    .lean();
   if (!info || info.state === 'draft') throw new HttpError(404, 'EVENT_NOT_FOUND');
   if (!gates(info).some((g) => g.id === gate)) throw new HttpError(403, 'INVALID_GATE');
-  if (info.owner.equals(actor.userId)) return;
+  if (info.owner.equals(actor.userId)) return { info, until: undefined };
   const member = await Membership.findOne({ event, user: actor.userId, role: 'volunteer' }).session(
     session,
   );
@@ -134,5 +155,5 @@ export async function requireScanner(
   }
   member.markModified('client');
   await member.save({ session });
-  return member.boundUntil;
+  return { info, until: member.boundUntil };
 }

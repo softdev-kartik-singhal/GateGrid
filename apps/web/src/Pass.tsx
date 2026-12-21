@@ -48,6 +48,11 @@ export function Pass({ ticket }: { ticket: Ticket }) {
             {e.venue}
           </p>
           <div>
+            {ticket.entryGate && (
+              <p>
+                <strong>Entry gate · {ticket.entryGate}</strong>
+              </p>
+            )}
             <small>Ticket ID</small>
             <code>{ticketId}</code>
           </div>

@@ -2,6 +2,9 @@ import Dexie, { type Table, liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 
 export type Snapshot = {
+  exclusive?: boolean;
+  sealed?: boolean;
+  count?: number;
   id: string;
   eventId: string;
   gateId: string;
@@ -72,7 +75,9 @@ export function currentRoster() {
 }
 export function usable(r: Roster) {
   const now = Date.now();
-  return now >= r.last && now >= r.issued && now < r.expires && currentRoster() === r.id;
+  return (
+    !r.sealed && now >= r.last && now >= r.issued && now < r.expires && currentRoster() === r.id
+  );
 }
 export async function prepareShell() {
   if (!navigator.serviceWorker)
@@ -101,6 +106,8 @@ export async function saveRoster(
   if (last < fields.issued || last >= fields.expires)
     throw new Error('Check the device clock and refresh the roster.');
   await db.transaction('rw', db.roster, db.eligible, async () => {
+    if ((await db.roster.toCollection().first())?.exclusive)
+      throw new Error('Release the previous gate first.');
     await db.roster.clear();
     await db.eligible.clear();
     await db.roster.add({ ...fields, name, gate, last });
@@ -152,7 +159,7 @@ export async function observe(roster: Roster, attempt: Attempt) {
         return 'unavailable' as const;
       if (await pendingTicket(eventId, ticketId)) return 'localDuplicate' as const;
       if (!(await db.eligible.get(hash))) return 'missing' as const;
-      await db.roster.update(active.id, { last: Date.now() });
+      await db.roster.update(active.id, { last: Date.now(), count: (active.count ?? 0) + 1 });
       await db.used.add({ eventId, ticketId, scanId });
       await db.observations.add({ ...attempt, eventId, operator, rosterId: active.id });
       await db.outbox.add({ scanId, operator, eventId });
