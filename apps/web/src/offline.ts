@@ -100,6 +100,7 @@ export async function saveRoster(
   name: string,
   gate: string,
   generation: string,
+  activate: () => Promise<{ hashes: string[] }>,
 ) {
   const { hashes, ...fields } = snapshot;
   const last = Date.now();
@@ -113,6 +114,14 @@ export async function saveRoster(
     await db.roster.add({ ...fields, name, gate, last });
     await db.eligible.bulkAdd(hashes.map((hash) => ({ hash })));
   });
+  if (fields.exclusive) {
+    const activated = await activate();
+    await db.transaction('rw', db.roster, db.eligible, async () => {
+      const stored = await db.roster.get(fields.id);
+      if (!stored || stored.sealed) throw new Error('Checkout interrupted. Check gate status.');
+      await db.eligible.bulkAdd(activated.hashes.map((hash) => ({ hash })));
+    });
+  }
   if (currentRoster() !== generation)
     throw new Error('Preparation interrupted. Check your login and try again.');
   localStorage.setItem(key, fields.id);

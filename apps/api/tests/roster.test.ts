@@ -70,12 +70,23 @@ it('routes passes, serializes checkout, and fences admission until a verified ha
     post(path + '/scans', owner.cookie).send({ ...observation(ticket), gateId });
   await scan(wrong).expect(409);
   const checkout = (id = gateId) => post(path + '/roster', owner.cookie).send({ gateId: id });
-  expect((await checkout(wrong).expect(200)).body.data.hashes).toEqual([]);
+  const activate = (rosterId: string, gate: string) =>
+    post(path + '/roster/activate', owner.cookie).send({ rosterId, gateId: gate });
+  const unused = (await checkout(wrong).expect(200)).body.data;
+  expect((await activate(unused.id, wrong).expect(200)).body.data.hashes).toEqual([]);
+  const abandoned = (await checkout().expect(200)).body.data;
+  await Event.updateOne(
+    { _id: event._id, 'checkouts.rosterId': abandoned.id },
+    { $set: { 'checkouts.$.activateBy': new Date(0) } },
+  );
+  await activate(abandoned.id, gateId).expect(409);
   const race = await Promise.all([checkout(), checkout()]);
   expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
   const roster = race.find((r) => r.status === 200)!.body.data;
   expect(roster.exclusive).toBe(true);
-  expect(roster.hashes).toHaveLength(1);
+  expect(roster.hashes).toEqual([]);
+  expect((await activate(roster.id, gateId).expect(200)).body.data.hashes).toHaveLength(1);
+  await activate(roster.id, gateId).expect(409);
   await scan(gateId).expect(409);
   const release = (count: number, cookie = owner.cookie) =>
     post(path + '/roster/release', cookie).send({ rosterId: roster.id, count });
@@ -90,7 +101,8 @@ it('routes passes, serializes checkout, and fences admission until a verified ha
   await release(0).expect(409);
   await release(1).expect(204);
   expect((await sync()).body.data[0].decision).toBe('accepted');
-  expect((await checkout().expect(200)).body.data.hashes).toEqual([]);
+  const next = (await checkout().expect(200)).body.data;
+  expect((await activate(next.id, gateId).expect(200)).body.data.hashes).toEqual([]);
   await release(1).expect(204);
   await scan(gateId).expect(409);
 });

@@ -1,4 +1,4 @@
-import { assignedGate } from '../events/partitions.js';
+import { assignedGate, held } from '../events/partitions.js';
 import { fingerprint } from '../events/roster.js';
 import { Event } from '../events/models.js';
 import { RosterReceipt, Conflict } from './models.js';
@@ -102,10 +102,13 @@ export async function scan(
     if (info.policy === 'exclusive') {
       if (assignedGate(info, ticketId).id !== input.gateId)
         throw new HttpError(409, 'WRONG_PARTITION');
-      const checkout = info.checkouts?.find((c) => c.gateId === input.gateId);
+      const checkout = info.checkouts?.find((c) => held(c) && c.gateId === input.gateId);
       if (
         rosterId
-          ? !checkout || checkout.rosterId !== rosterId || !checkout.operator.equals(actor.userId)
+          ? !checkout ||
+            checkout.activateBy ||
+            checkout.rosterId !== rosterId ||
+            !checkout.operator.equals(actor.userId)
           : !!checkout
       )
         throw new HttpError(409, 'GATE_CHECKED_OUT');

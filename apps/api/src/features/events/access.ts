@@ -1,3 +1,4 @@
+import { held } from './partitions.js';
 import mongoose, { Schema, model, type Types } from 'mongoose';
 import { HttpError } from '../../http/errors.js';
 import { User } from '../auth/models.js';
@@ -81,7 +82,7 @@ export function changeAccess(actor: Actor, event: Types.ObjectId, input: Change)
         throw new HttpError(409, 'STALE_ASSIGNMENT');
       if (
         input.action === 'reassign' &&
-        info.checkouts?.some((c) => c.operator.equals(member.user))
+        info.checkouts?.some((c) => held(c) && c.operator.equals(member.user))
       )
         throw new HttpError(409, 'GATE_CHECKED_OUT');
       await new AccessChange({

@@ -1,3 +1,4 @@
+import { held } from './partitions.js';
 import { z } from 'zod';
 import type { ClientSession, Types } from 'mongoose';
 import { Event, Membership } from './models.js';
@@ -39,7 +40,7 @@ export async function team(actor: Actor, event: Types.ObjectId) {
     .populate<{ user: { email: string; _id: Types.ObjectId } | null }>('user', 'email')
     .lean();
   return {
-    checkedOut: info.checkouts?.map((c) => c.gateId) ?? [],
+    checkedOut: info.checkouts?.filter(held).map((c) => c.gateId) ?? [],
     history: await recentAccess(event),
     policy: info.policy,
     gates: gates(info),

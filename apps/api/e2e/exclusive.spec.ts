@@ -41,6 +41,17 @@ test('exclusive scanner seals the local roster, syncs and returns the gate', asy
   await expect(page.getByText('1 pending sync')).toBeVisible();
   await page.context().setOffline(false);
   await expect(page.getByText('0 pending sync')).toBeVisible({ timeout: 15000 });
+  await page.route(
+    '**/roster/release',
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await page.getByText('Release gate', { exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.reload();
   await page.getByText('Release gate', { exact: true }).click();
   await expect(page.getByText('Release gate', { exact: true })).toHaveCount(0);
   expect((await Event.findById(event._id).orFail()).checkouts).toHaveLength(0);

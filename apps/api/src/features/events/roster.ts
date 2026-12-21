@@ -1,4 +1,4 @@
-import { assignedGate } from './partitions.js';
+import { assignedGate, held } from './partitions.js';
 import { Scan, RosterReceipt } from '../scans/models.js';
 import { createHash, randomUUID } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';
@@ -24,7 +24,7 @@ export function roster(actor: Actor, event: Types.ObjectId, input: z.infer<typeo
       const { until: lease } = await requireScanner(actor, event, input.gateId, session);
       const info = await Event.findById(event).session(session).orFail();
       const exclusive = info.policy === 'exclusive';
-      if (exclusive && info.checkouts.some((c) => c.gateId === input.gateId))
+      if (exclusive && info.checkouts.some((c) => held(c) && c.gateId === input.gateId))
         throw new HttpError(409, 'GATE_CHECKED_OUT');
       const login = await Session.findById(actor.sessionId).session(session);
       const issued = Date.now();
@@ -55,12 +55,27 @@ export function roster(actor: Actor, event: Types.ObjectId, input: z.infer<typeo
         .lean();
       if (tickets.length > limit) throw new HttpError(409, 'ROSTER_TOO_LARGE');
       const id = randomUUID();
-      if (exclusive)
+      if (exclusive) {
         await Event.updateOne(
           { _id: event },
-          { $push: { checkouts: { gateId: input.gateId, rosterId: id, operator: actor.userId } } },
+          { $pull: { checkouts: { activateBy: { $lte: new Date(issued) } } } },
           { session },
         );
+        await Event.updateOne(
+          { _id: event },
+          {
+            $push: {
+              checkouts: {
+                gateId: input.gateId,
+                rosterId: id,
+                operator: actor.userId,
+                activateBy: new Date(Math.min(issued + 60000, expires)),
+              },
+            },
+          },
+          { session },
+        );
+      }
       const hashes = tickets
         .filter((t) => !exclusive || assignedGate(info, t.ticketId).id === input.gateId)
         .map((t) => fingerprint(id, t.ticketId));
@@ -81,8 +96,41 @@ export function roster(actor: Actor, event: Types.ObjectId, input: z.infer<typeo
         gateId: input.gateId,
         issued,
         expires,
-        hashes,
+        hashes: exclusive ? [] : hashes,
       };
+    },
+    { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } },
+  );
+}
+
+// Return ticket fingerprints only after the browser has durably saved the release handle.
+export const activationInput = z.strictObject({ rosterId: z.uuidv4(), gateId });
+export async function activate(
+  actor: Actor,
+  event: Types.ObjectId,
+  input: z.infer<typeof activationInput>,
+) {
+  return mongoose.connection.transaction(
+    async (session) => {
+      await requireScanner(actor, event, input.gateId, session);
+      const key = { ...input, operator: actor.userId };
+      const activated = await Event.updateOne(
+        {
+          _id: event,
+          state: 'published',
+          checkouts: { $elemMatch: { ...key, activateBy: { $gt: new Date() } } },
+        },
+        { $unset: { 'checkouts.$.activateBy': 1 } },
+        { session },
+      );
+      if (!activated.modifiedCount) throw new HttpError(409, 'CHECKOUT_EXPIRED');
+      const receipt = await RosterReceipt.findOne({
+        ...key,
+        event,
+        expires: { $gt: new Date() },
+      }).session(session);
+      if (!receipt) throw new HttpError(409, 'CHECKOUT_EXPIRED');
+      return { hashes: receipt.hashes };
     },
     { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } },
   );

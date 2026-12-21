@@ -35,6 +35,10 @@ scans.index(
   { unique: true, partialFilterExpression: { decision: 'accepted' } },
 );
 scans.index({ event: 1, receivedAt: -1 });
+scans.index(
+  { event: 1, rosterId: 1, operator: 1, decision: 1 },
+  { partialFilterExpression: { rosterId: { $exists: true } } },
+);
 export const Scan = model('Scan', scans);
 
 const receipts = new Schema(

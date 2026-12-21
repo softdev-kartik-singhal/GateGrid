@@ -39,6 +39,7 @@ export type User = { verified: boolean; role: 'organiser' | 'attendee'; userId: 
 export type Listing = { items: EventInfo[]; more: boolean };
 export const categories = ['Technology', 'Music', 'Design', 'Workshops', 'Sports', 'Community'];
 const messages: Record<string, string> = {
+  CHECKOUT_EXPIRED: 'Reservation expired. Release this roster and check out again.',
   WRONG_PARTITION: 'Wrong gate. Check the entrance printed on the pass.',
   GATE_CHECKED_OUT: 'Offline scanner holds this gate. Sync and release it on the original device.',
   PARTITION_FIXED:

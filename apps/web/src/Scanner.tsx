@@ -225,6 +225,8 @@ function Station({
         event.name,
         event.gates.find((g) => g.id === gate)!.name,
         generation,
+        () =>
+          api('events/' + event.id + '/roster/activate', { rosterId: snapshot.id, gateId: gate }),
       );
     },
   });
@@ -498,8 +500,8 @@ function Release({ roster }: { roster: Roster }) {
       if (currentRoster() === roster.id) lockRoster();
       await api('events/' + roster.eventId + '/roster/release', { rosterId: roster.id, count });
       await db.transaction('rw', db.roster, db.eligible, async () => {
-        if ((await db.roster.delete(roster.id).then(() => db.roster.count())) === 0)
-          await db.eligible.clear();
+        await db.roster.delete(roster.id);
+        if ((await db.roster.count()) === 0) await db.eligible.clear();
       });
       void cache.invalidateQueries({ queryKey: ['team', roster.eventId] });
     },

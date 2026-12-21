@@ -6,6 +6,7 @@ const events = new Schema(
     checkouts: [
       {
         gateId: { type: String, required: true },
+        activateBy: Date,
         rosterId: { type: String, required: true },
         operator: { type: Schema.Types.ObjectId, required: true },
       },

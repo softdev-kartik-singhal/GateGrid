@@ -1,5 +1,10 @@
 import type { Types } from 'mongoose';
 
+// Only an unactivated reservation may expire automatically.
+export function held(checkout: { activateBy?: Date | null }) {
+  return !checkout.activateBy || +checkout.activateBy > Date.now();
+}
+
 // Gate order is frozen before the first registration. UUIDv4 starts with random bits.
 export function assignedGate(
   event: { gates?: { _id: Types.ObjectId; name: string }[] },
