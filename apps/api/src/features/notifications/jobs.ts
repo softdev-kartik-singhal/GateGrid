@@ -85,7 +85,12 @@ export async function startJobs(
   connection?: ConnectionOptions,
   name = 'gategrid-promotions',
 ) {
-  const warn = () => console.warn('Promotion jobs unavailable. Check worker configuration.');
+  let nextWarning = 0;
+  const warn = () => {
+    if (Date.now() < nextWarning) return;
+    nextWarning = Date.now() + 60000;
+    console.warn('Promotion jobs unavailable. Check worker configuration.');
+  };
   const bull = connection ? await import('bullmq') : undefined;
   const queue = bull && connection ? new bull.Queue(name, { connection }) : undefined;
   const worker =
