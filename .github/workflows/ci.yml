@@ -25,7 +25,14 @@ jobs:
       - run: npm ci
       - run: docker compose up -d --wait mongo
       - run: npm run format:check && npm run lint && npm run typecheck && npm run build
-      - run: npm test -- --reporter=default --reporter=github-actions
+      - name: Run backend checks
+        shell: bash
+        run: |
+          if ! NO_COLOR=1 npm test -- --reporter=verbose 2>&1 | tee "$RUNNER_TEMP/backend.log"; then
+            echo "::error::Failed suites $(grep -oE '[[:alnum:]_-]+[.]test[.]ts:[0-9]+|FAIL +apps/api/tests/[[:alnum:]_-]+[.]test[.]ts' "$RUNNER_TEMP/backend.log" | sort -u | head -20 | xargs)"
+            echo "::error::Error classes $(grep -oE '[[:alnum:]]+Error|E[A-Z_]{4,}|timed out|Unhandled Rejection|Cannot find module|worker exited|Test timeout|Hook timeout' "$RUNNER_TEMP/backend.log" | sort | uniq -c | head -20 | xargs)"
+            exit 1
+          fi
         env:
           GATEGRID_TEST_COMPOSE: '1'
           GATEGRID_TEST_REDIS: '1'
