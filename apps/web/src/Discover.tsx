@@ -138,7 +138,7 @@ export function Discover() {
               </span>
               <footer>
                 {e.category} {e.sample && ' · Demo'}
-                <span>{e.remaining ? 'Free' : 'Sold out'}</span>
+                <span>{e.remaining ? 'Free' : 'Waitlist'}</span>
               </footer>
             </div>
           </Link>

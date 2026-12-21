@@ -1,3 +1,5 @@
+import { join, positions } from '../registrations/waitlist.js';
+import { Waiting } from '../registrations/models.js';
 import { analytics, csv } from '../operations/report.js';
 import { sync, batchInput, report, review, reviewInput, reviewQuery } from '../scans/sync.js';
 import { roster, rosterInput } from './roster.js';
@@ -46,6 +48,25 @@ eventRoutes.get('/', async (req, res) => {
 eventRoutes.get('/owned', async (req, res) => {
   const actor = await currentActor(req);
   res.json({ data: await catalogue(filters.parse(req.query), actor.userId) });
+});
+eventRoutes.get('/waitlist', async (req, res) => {
+  res.json({ data: await positions((await currentActor(req)).userId) });
+});
+eventRoutes.post('/:event/waitlist', async (req, res) => {
+  const attendee = (await currentActor(req)).userId;
+  const event = objectId.parse(req.params.event);
+  const input = z
+    .discriminatedUnion('action', [
+      z.strictObject({ action: z.literal('join') }),
+      z.strictObject({ action: z.literal('leave'), id: objectId }),
+    ])
+    .parse(req.body);
+  if (input.action === 'join') {
+    res.json({ data: await join(event, attendee) });
+    return;
+  }
+  await Waiting.deleteOne({ _id: input.id, event, attendee });
+  res.status(204).end();
 });
 eventRoutes.get('/tickets', async (req, res) => {
   res.json({ data: await tickets((await currentActor(req)).userId) });

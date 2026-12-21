@@ -146,6 +146,7 @@ function Editor({ event: e, done }: { event: EventInfo | null; done: () => void 
           </p>
         </>
       )}
+      {locked && <p>Adding seats automatically issues tickets in waitlist order.</p>}
       {action.error && <p role="alert">{action.error.message}</p>}
       <div className="actions">
         <button className="btn" value="published" disabled={action.isPending}>
@@ -170,7 +171,7 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
   const summary = useQuery({
     queryKey: ['events', 'summary', e._id],
     queryFn: () =>
-      api<{ confirmed: number; registered: number; remaining: number }>(
+      api<{ confirmed: number; waiting: number; registered: number; remaining: number }>(
         'events/' + e._id + '/summary',
       ),
   });
@@ -206,7 +207,7 @@ function Metrics({ event: e, edit }: { event: EventInfo; edit: () => void }) {
       {summary.data ? (
         <b>
           {summary.data.registered} registered · {summary.data.remaining} seats left ·{' '}
-          {summary.data.confirmed} checked in
+          {summary.data.confirmed} checked in · {summary.data.waiting} waiting
         </b>
       ) : (
         <p>{summary.error?.message ?? 'Loading counts…'}</p>

@@ -6,7 +6,7 @@ import { HttpError } from '../../http/errors.js';
 import { isDuplicateKey } from '../../config/database.js';
 import { User } from '../auth/models.js';
 import type { Actor } from '../auth/service.js';
-import { Ticket } from '../registrations/models.js';
+import { Ticket, Waiting } from '../registrations/models.js';
 import { Event, Membership } from './models.js';
 
 export const timestamp = z.iso
@@ -126,6 +126,10 @@ export async function summary(actor: Actor, eventId: Types.ObjectId) {
         remaining: event.remaining,
         registered: event.capacity - event.remaining,
         confirmed,
+        waiting: await Waiting.countDocuments({
+          event: eventId,
+          expiresAt: { $gt: new Date() },
+        }).session(session),
         policy: event.policy,
       };
     },

@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 
 const events = new Schema(
   {
+    waitSequence: { type: Number, default: 0 },
     gates: [{ name: { type: String, required: true }, key: { type: String, required: true } }],
     state: { type: String, enum: ['draft', 'published', 'cancelled'], default: 'published' },
     visibility: { type: String, enum: ['public', 'private'], default: 'public' },

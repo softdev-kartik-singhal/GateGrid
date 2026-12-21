@@ -52,6 +52,7 @@ const messages: Record<string, string> = {
   UNAUTHENTICATED: 'Please sign in again.',
   INVALID_INPUT: 'Check your entries and try again.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please try again later.',
+  SEATS_AVAILABLE: 'Seats are available. Reserve a ticket directly.',
   SOLD_OUT: 'The final seat has been taken.',
   ALREADY_REGISTERED: 'You already have a ticket for this event.',
   REGISTRATION_CLOSED: 'Registration has closed.',

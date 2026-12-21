@@ -2,7 +2,8 @@ import mongoose, { type Types } from 'mongoose';
 import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import type { Actor } from '../auth/service.js';
-import { Ticket } from '../registrations/models.js';
+import { promote } from '../registrations/waitlist.js';
+import { Ticket, Waiting } from '../registrations/models.js';
 import { Event } from './models.js';
 import { ownedEvent, eventInput } from './service.js';
 
@@ -42,6 +43,7 @@ export async function changeEvent(
           { $set: { status: 'cancelled' } },
           { session },
         );
+        await Waiting.deleteMany({ event: id }, { session });
         return { state: 'cancelled' };
       }
       const next = change.event;
@@ -62,11 +64,21 @@ export async function changeEvent(
       }
       if (next.closesAt <= new Date()) throw new HttpError(409, 'EVENT_ENDED');
       // Reading and writing the event in one transaction keeps the booked count current on retry.
+      const promoted =
+        next.capacity > old.capacity
+          ? await promote(id, next.capacity - booked, next.opensAt, next.closesAt, session)
+          : 0;
       const state = next.state ?? old.state ?? 'published';
       await Event.updateOne(
         { _id: id },
         {
-          $set: { ...next, state, visibility, invitations, remaining: next.capacity - booked },
+          $set: {
+            ...next,
+            state,
+            visibility,
+            invitations,
+            remaining: next.capacity - booked - promoted,
+          },
           $inc: { revision: 1 },
         },
         { session, runValidators: true },

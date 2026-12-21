@@ -137,8 +137,16 @@ export function Details() {
             <Link className="btn" to="/tickets">
               View my ticket
             </Link>
-          ) : closed || !e.remaining ? (
-            <strong>{closed ? 'Registration closed' : 'Sold out'}</strong>
+          ) : closed ? (
+            <strong>Registration closed</strong>
+          ) : !e.remaining ? (
+            user ? (
+              <Waiting event={e._id} user={user.userId} />
+            ) : (
+              <Link className="btn" to={'/login?next=/events/' + id}>
+                Sign in to join waitlist
+              </Link>
+            )
           ) : user ? (
             <button
               className="btn"
@@ -167,6 +175,7 @@ export function Tickets() {
   return (
     <>
       <h2>My tickets</h2>
+      <Waiting user={me.data.userId} />
       {!me.data.verified && <VerifyPrompt />}
       {tickets.isLoading && <p>Loading tickets…</p>}
       {tickets.error && <p role="alert">{tickets.error.message}</p>}
@@ -181,6 +190,81 @@ export function Tickets() {
       {tickets.data?.map((ticket) => (
         <Pass key={ticket.ticketId} ticket={ticket} />
       ))}
+    </>
+  );
+}
+
+type Entry = { id: string; event: string; name: string; position: number; expiresAt: string };
+function Waiting({ user, event }: { user: string; event?: string }) {
+  const list = useQuery({
+    queryKey: ['waiting', user],
+    queryFn: () => api<Entry[]>('events/waitlist'),
+  });
+  const change = useMutation({
+    mutationFn: ({ target, id }: { target: string; id?: string }) =>
+      api('events/' + target + '/waitlist', id ? { action: 'leave', id } : { action: 'join' }),
+    onSettled: async () => {
+      await Promise.all(
+        ['waiting', 'tickets', 'events'].map((key) => cache.invalidateQueries({ queryKey: [key] })),
+      );
+    },
+  });
+  if (list.isLoading) return <p>Checking waitlist…</p>;
+  if (list.error)
+    return (
+      <p role="alert">
+        Could not load your waitlist. <button onClick={() => list.refetch()}>Retry</button>
+      </p>
+    );
+  const rows = list.data?.filter((row) => !event || row.event === event) ?? [];
+  return (
+    <>
+      {event && !rows.length && (
+        <div className="stack">
+          <b>Sold out</b>
+          <p>
+            If capacity increases, tickets go to the first people in line automatically. Check My
+            tickets for updates.
+          </p>
+          <button
+            className="btn"
+            disabled={change.isPending}
+            onClick={() => change.mutate({ target: event })}
+          >
+            Join waitlist
+          </button>
+        </div>
+      )}
+      {rows.map((row) => (
+        <div className="panel stack" key={row.id}>
+          <strong role="status">Waitlist position #{row.position}</strong>
+          {!event && (
+            <Link className="textlink" to={'/events/' + row.event}>
+              {row.name}
+            </Link>
+          )}
+          <p>
+            No seat reserved. The waitlist closes {date(row.expiresAt)} at {time(row.expiresAt)}.
+          </p>
+          <div className="actions">
+            <button
+              className="secondary"
+              disabled={change.isPending}
+              onClick={() => cache.invalidateQueries()}
+            >
+              Refresh status
+            </button>
+            <button
+              className="danger"
+              disabled={change.isPending}
+              onClick={() => change.mutate({ target: row.event, id: row.id })}
+            >
+              Leave waitlist
+            </button>
+          </div>
+        </div>
+      ))}
+      {change.error && <p role="alert">{change.error.message}</p>}
     </>
   );
 }
