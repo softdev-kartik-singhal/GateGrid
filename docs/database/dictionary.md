@@ -129,3 +129,9 @@ General audit logs and delivery records need separate actors, privacy rules and 
 - Events now have state (draft, published, cancelled), visibility (public or private), invitations (up to 50 normalised emails), revision (integer starting at zero) and an optional original creation digest for replay after edits. Only owners see addresses. Invitations follow event retention. Legacy records default to published and public.
 - User verified is a boolean defaulting to false. Optional verify and reset subdocuments contain a SHA-256 digest string and an expiry date. The newest link of each purpose replaces the old one. Consumption clears the field. Expired values no longer match but remain until replaced or cleared. These lookups are currently unindexed and should be measured at scale.
 - Both user and session carry an integer version defaulting to zero. A password reset increments the user version and deletes the user's sessions in the same transaction. An older version fails authentication even if an overlapping login finishes late.
+
+## Volunteer access
+
+- Membership revision starts at zero, including pre-existing assignments. Reassignment increments it and unsets client and boundUntil. Binding a scanner leaves the revision unchanged.
+- Event accessSequence orders access changes independently of the event editor revision.
+- AccessChange records event, sequence, actor, volunteer, action, optional from and to gate IDs, and server time at. The unique event and descending sequence index supports the owner’s latest 20 entries. No emails, session credentials, or tickets are copied into history.

@@ -9,3 +9,11 @@
 ## Why use a transactional outbox?
 
 If Redis accepted a job before the ticket committed, a rollback could still trigger an incorrect notification. If the app queued work only after commit, a crash between those steps could lose it. Saving the notice alongside the ticket closes that gap. A separate worker retries delivery. The unique registration index and conditional claim protect against repeated processing.
+
+## Why check the revision if MongoDB already uses a transaction?
+
+A transaction can run successfully on a stale human decision. Two organiser tabs read revision zero. One moves a volunteer to another gate. The second tries to remove that volunteer using the old view. Checking revision zero inside the transaction rejects the removal after the move commits, even when MongoDB retries the transaction. The owner must review the new assignment.
+
+## Does releasing a scanner binding stop a disconnected phone?
+
+No. A disconnected phone cannot see the change until it reconnects or its roster expires. Stop scanning, sync pending work and sign out first. For exclusive offline scanning, a new device must also know which tickets the previous one already admitted.

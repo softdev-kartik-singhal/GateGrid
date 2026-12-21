@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Volunteer reassignment and access history
+
+- Owners can explicitly move volunteers or release a binding at the same gate. Revision checks protect against stale removals and moves. The owner’s team view shows the last 20 committed changes. See the [decision](docs/decisions/0008-access.md) and [interview notes](docs/interviews/phase-7.md).
+- Local format, lint, types, build and Atlas readiness passed. [CI run 24](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50756131817) passed the API race and browser suites, including volunteer gate changes, removal, history and two-profile sync. The OpenAPI document parsed with 31 paths.
+- This covers online assignments. Unexpired provisional rosters remain usable offline. Next work includes exclusive ticket partitions, controlled offline handoff and wider administrative audit coverage.
+
 ## Phase 7 · Promotion notifications
 
 - My tickets checks for private unread promotion alerts every 30 seconds. The ticket transaction also creates a durable preview job. Development writes a private file directly or through BullMQ with the ioredis driver. No outbound mail or hosted Redis has been configured.

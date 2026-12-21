@@ -238,3 +238,22 @@ stateDiagram-v2
 ```
 
 Private event access requires owner identity or a verified invitation. Drafts are visible only through the owner catalogue. Cancellation retains every booking and observation.
+
+## Volunteer reassignment
+
+```mermaid
+sequenceDiagram
+  participant Owner
+  participant API
+  participant MongoDB
+  Owner->>API: Membership, revision and destination gate
+  API->>MongoDB: Check owner and gate, advance access sequence in transaction
+  alt Current membership and revision
+    API->>MongoDB: Change gate, clear binding, increment revision and append history
+    MongoDB-->>API: Majority commit
+    API-->>Owner: Refresh team and history
+  else Stale request
+    API->>MongoDB: Abort transaction
+    API-->>Owner: 409 STALE_ASSIGNMENT and reload team
+  end
+```

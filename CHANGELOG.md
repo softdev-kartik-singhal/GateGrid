@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Volunteer reassignment now requires explicit confirmation and a current revision. Duplicate email assignment returns 409. Owners can review recent access changes.
+
 - Added persistent promotion alerts to My tickets, recipient-only acknowledgement, private development mail previews and an optional BullMQ delivery worker.
 
 ### Phase 7 · Waitlist

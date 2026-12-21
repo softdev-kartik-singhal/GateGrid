@@ -43,6 +43,12 @@ Use **Export CSV** for a fresh event and gate report. Closing the scanner change
 
 Confirmed admission requires a live API. Camera frames stay in the browser. [Mobile scanner](docs/screenshots/scanner.png) · [Session binding](docs/decisions/0002-scanning.md) · [Interview walkthrough](docs/interviews/phase-3.md)
 
+### Move a volunteer
+
+Under **Organise → Gates & volunteers**, stop the old scanner, sync its pending scans and sign out on that device. Choose the destination beside the volunteer and confirm **Reassign**. Selecting the same gate releases the session binding for a device change. Open **Access history** to review the last 20 changes. A second tab with stale data must review the refreshed assignment.
+
+A disconnected scanner may keep admitting provisionally for up to 15 minutes. If pending scans cannot sync, pause entry and preserve the old browser data. See the [access decision](docs/decisions/0008-access.md).
+
 ## Rehearse an outage in Chrome
 
 Use fictional tickets and a dedicated browser profile. **Keep browser data until the pending count reaches zero.** Clearing site data can destroy the only copy.

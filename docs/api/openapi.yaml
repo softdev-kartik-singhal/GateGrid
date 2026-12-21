@@ -327,7 +327,7 @@ paths:
       summary: List gates and volunteer assignments as owner
       responses:
         '200':
-          description: Members include boundUntil when a session lease has been recorded
+          description: Members include revision and optional boundUntil. History includes up to 20 access changes in descending sequence order.
           content:
             application/json:
               example:
@@ -335,12 +335,26 @@ paths:
                   policy: provisional
                   gates: [{ id: main, name: Main entrance }]
                   members:
-                    - { id: '66f000000000000000000003', email: staff@example.org, gateId: main }
+                    - {
+                        id: '66f000000000000000000003',
+                        email: staff@example.org,
+                        gateId: main,
+                        userId: '66f000000000000000000002',
+                        revision: 0,
+                      }
+                  history:
+                    - {
+                        sequence: 1,
+                        action: assign,
+                        volunteer: '66f000000000000000000002',
+                        to: main,
+                        at: '2026-12-21T08:00:00.000Z',
+                      }
         default: { $ref: '#/components/responses/Failure' }
     post:
       operationId: manageEventTeam
       summary: Manage gates, verified volunteers or active tickets as owner
-      description: Assigning again resets the volunteer session lease. Revocation preserves the seat.
+      description: Duplicate assignment returns 409 ALREADY_ASSIGNED. Reassign clears the scanner binding and increments revision. Stale moves and removals return 409 STALE_ASSIGNMENT. Revocation preserves the seat.
       parameters:
         - { $ref: '#/components/parameters/Write' }
       requestBody:
@@ -369,10 +383,19 @@ paths:
                     email: { type: string, format: email }
                     gateId: { $ref: '#/components/schemas/GateId' }
                 - type: object
+                  required: [action, membership, revision, gateId]
+                  additionalProperties: false
+                  properties:
+                    action: { const: reassign }
+                    membership: { $ref: '#/components/schemas/Id' }
+                    revision: { type: integer, minimum: 0 }
+                    gateId: { $ref: '#/components/schemas/GateId' }
+                - type: object
                   required: [action, membership]
                   additionalProperties: false
                   properties:
                     action: { const: remove }
+                    revision: { type: integer, minimum: 0, default: 0 }
                     membership: { type: string, pattern: '^[0-9a-f]{24}$' }
                 - type: object
                   required: [action, ticketId]
