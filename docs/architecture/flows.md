@@ -326,3 +326,27 @@ sequenceDiagram
     API-->>Admin: Reject with 403 or 409
   end
 ```
+
+## Reported events
+
+```mermaid
+sequenceDiagram
+  participant Attendee
+  participant API
+  participant DB as MongoDB Atlas
+  participant Reviewer
+  Attendee->>API: Report listing revision with category and details
+  API->>DB: Check visibility and insert unique report
+  API-->>Attendee: 204 Received
+  Reviewer->>API: Request pending reports
+  API-->>Reviewer: Reported name, concern and current listing
+  Reviewer->>API: Decision, rationale and current revision
+  API->>DB: Verify independent reviewer and pending state
+  alt Cancel published event
+    DB->>DB: Cancel event and unused tickets, clear waitlist, save decision
+  else Dismiss report
+    DB->>DB: Save decision only
+  end
+  DB-->>API: Commit transaction or reject competing decision
+  API-->>Reviewer: 204 on success or 409 on stale review
+```

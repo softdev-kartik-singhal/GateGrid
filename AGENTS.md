@@ -12,6 +12,7 @@ Read this file and PROGRESS.md before modifying code in each session. Review ROA
 - Freeze exclusive gate order before booking. Never unlock an activated gate on expiry. Persist release details before activation, seal after sync and verify counts before handoff. Exercise checkout races and lost replies in CI.
 - Keep admin access separate from event permissions. Require a verified administrator on the server. Use the operator CLI for grants and revocations and preserve transactional audit and session invalidation. Never grant live privileges without explicit instruction.
 - Protect administrators from dashboard suspension. Keep status mutations versioned and atomic with session and link invalidation and audit records. Preserve bookings and offline evidence. Use fictional fixtures for moderation tests.
+- Check listing visibility before accepting reports. Never expose reporter IDs or invitations in the review queue. Require independent review, current revisions and atomic cancellation with the recorded decision.
 - Keep assignment changes and access history in one transaction. Require a current membership revision for reassignment and removal. Preserve pending offline scans.
 - Serialize waitlist joins and capacity edits on the event document. Preserve FIFO order, private access and atomic ticket issuance. Revocation retains capacity.
 - Create promotion notices in the ticket transaction. Keep addresses and ticket values out of Redis jobs. Never send external mail from development. Test BullMQ with disposable Redis in CI.

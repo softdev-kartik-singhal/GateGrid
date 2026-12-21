@@ -180,6 +180,88 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Profile' }
         '401': { $ref: '#/components/responses/Failure' }
+  /events/{event}/reports:
+    post:
+      operationId: submitEventReport
+      summary: Report a visible published listing once per account and revision
+      parameters:
+        - { $ref: '#/components/parameters/Event' }
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [category, details, revision]
+              properties:
+                category: { type: string, enum: [misleading, safety, spam, other] }
+                details: { type: string, minLength: 1, maxLength: 500 }
+                revision: { type: integer, minimum: 0 }
+            example: { category: misleading, details: Please confirm the venue., revision: 0 }
+      responses:
+        '204': { description: Report received }
+        '409': { description: Duplicate report or stale revision }
+        default: { $ref: '#/components/responses/Failure' }
+  /admin/reports:
+    get:
+      operationId: listEventReports
+      summary: List up to ten pending reports or completed decisions as a verified administrator
+      parameters:
+        - {
+            in: query,
+            name: view,
+            schema: { type: string, enum: [pending, history], default: pending },
+          }
+        - {
+            in: query,
+            name: page,
+            schema: { type: integer, minimum: 1, maximum: 10000, default: 1 },
+          }
+      responses:
+        '200':
+          description: Items include the reported name, category, details, current listing, reportedRevision and canReview. History includes the rationale, decision, reviewedRevision, review time and reviewer suffix.
+          content:
+            application/json:
+              example: { data: { items: [], more: false } }
+        default: { $ref: '#/components/responses/Failure' }
+  /admin/reports/review:
+    post:
+      operationId: decideEventReport
+      summary: Dismiss a report or cancel the event as an independent administrator
+      parameters:
+        - { $ref: '#/components/parameters/Write' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, decision, rationale, revision]
+              properties:
+                id: { type: string, pattern: '^[a-f0-9]{24}$' }
+                decision: { type: string, enum: [dismiss, cancel] }
+                rationale: { type: string, minLength: 1, maxLength: 300 }
+                revision:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    description: Current listing revision from the queue,
+                  }
+            example:
+              {
+                id: '66f000000000000000000003',
+                decision: dismiss,
+                rationale: Venue confirmed.,
+                revision: 1,
+              }
+      responses:
+        '204': { description: Review committed }
+        '403': { description: Administrator access or independent review required }
+        '409': { description: Stale listing, cancelled event or completed report }
+        default: { $ref: '#/components/responses/Failure' }
   /admin/overview:
     get:
       operationId: adminOverview
@@ -292,7 +374,7 @@ paths:
   /events/{event}:
     get:
       operationId: eventDetails
-      summary: Read public event fields by identifier
+      summary: Read visible event fields and canReport for the current user
       security: []
       parameters:
         - { $ref: '#/components/parameters/Event' }

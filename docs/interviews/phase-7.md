@@ -45,3 +45,11 @@ Deleting sessions covers existing logins. Incrementing the user version covers a
 ## Why preserve tickets when suspending an account?
 
 An account controls access to the application. A ticket is an event entitlement with its own lifecycle and admission record. Keeping those decisions separate avoids silently changing capacity or erasing evidence. If a pass should become invalid, the organiser must explicitly revoke it.
+
+## Why check both the report and event revision?
+
+The report state prevents two administrators from deciding the same case. The event revision protects against cancelling a listing that the organiser changed while an administrator reviewed it. Without the second check, the reviewer might cancel a corrected event using stale information.
+
+## What makes cancellation atomic?
+
+The event, active tickets, waitlist and report decision all use the same MongoDB session and transaction. If any write fails, the entire cancellation rolls back. The organiser notification runs only after commit. Disconnected scanners can still hold old snapshots, so staff also need a physical stop-entry procedure.

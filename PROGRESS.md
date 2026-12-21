@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## Phase 7 · Event reporting and moderation
+
+- Signed-in users can report visible published events once per revision. An independent verified administrator can dismiss a report or permanently cancel the event. Review history records decisions and reasons. See the [design](docs/decisions/0012-reports.md) and [interview exercises](docs/interviews/phase-7.md).
+- Formatting, lint, types and build passed locally. OpenAPI parsed with 39 paths. Atlas readiness passed and anonymous queue access returned 401. [CI on 462169c](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/50777887209) passed API and browser tests covering private access, duplicate reports, reviewer conflicts, stale revisions, competing cancellations, preserved admissions, confirmation dismissal and review history. No live events were modified.
+- Review requires a separate administrator. Report retention, abuse handling and physical-device rehearsal remain open. Next work is Phase 8 performance measurement on synthetic workloads.
+
 ## Phase 7 · Account suspension and reactivation
 
 - Verified administrators can find an account by exact email, review gate checkout warnings, select a reason and confirm a versioned status change. Administrator accounts are protected. Each change clears sessions and recovery links and records the acting administrator. Tickets, assignments and offline observations remain intact. See the [decision](docs/decisions/0011-account-status.md) and [interview exercises](docs/interviews/phase-7.md).

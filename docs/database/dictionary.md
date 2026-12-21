@@ -153,3 +153,9 @@ AdminChange stores the target account ObjectId, action grant or revoke, source c
 User.suspended is a boolean with a default of false. Older documents without the field remain active. User.version serves as the optimistic concurrency check and session generation. A status change increments it and removes the user's sessions and pending verification and recovery links.
 
 AdminChange now also records suspend and reactivate with source admin, actor ObjectId, target account ObjectId and reason security, conduct or review. The overview returns shortened IDs. Original CLI entries keep their existing format.
+
+## Event reports
+
+EventReport stores event and reporter ObjectIds, the reported revision and name, category, details up to 500 characters and submitted time. Decision starts as pending. On dismissal or cancellation the same record stores reviewer ObjectId, reviewed time, reviewedRevision and a rationale up to 300 characters. No API edits a completed decision.
+
+The unique index on event, reporter and revision enforces one submission per listing version. Pending order uses decision, submitted and _id. History uses reviewed and _id descending. Both views return ten rows per page. New decisions can shift page boundaries.

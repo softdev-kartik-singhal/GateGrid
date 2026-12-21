@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added event reports, independent review, dismissal, transactional cancellation and paginated review history.
+
 - Added exact-email account lookup, suspension and reactivation, gate warnings and administrator-attributed status history.
 
 - Added a protected platform overview, administrator access history and a grant or revoke command for verified accounts.

@@ -54,6 +54,13 @@ Each change signs that account out and invalidates old reset and verification li
 
 Suspension blocks login and recovery and invalidates sessions. Existing tickets and event assignments remain intact. Reactivation requires a new login. See the [account status decision](docs/decisions/0011-account-status.md).
 
+### Report and review an event
+
+1. Sign in and open someone else’s published event. Choose **Report event**, select a category and explain the issue. Keep personal information and ticket codes out of the text. Private events require a verified invitation.
+2. As an independent verified administrator, open **Admin → Event reports**. Compare the report with the current listing. **Reload reports** retrieves the latest queue.
+3. Choose **Dismiss report** to leave the event unchanged. **Cancel event** requires confirmation and permanently cancels unused active tickets, clears the waitlist and preserves past admissions. Stop physical entry if scanners are offline.
+4. Enter a reason, select **Record decision** and check **Review history**. The reporter and event owner cannot decide their own case. See the [moderation rules](docs/decisions/0012-reports.md).
+
 ## Monitor a live event
 
 Sign in as the organiser and open **Organise → Live dashboard** on a published event. Keep the dashboard open while a second browser profile scans tickets. The dashboard shows registrations, check-in rate, capacity used, duplicate observations, conflicts, gate totals, the last hour of confirmed entries and eight recent observations.
