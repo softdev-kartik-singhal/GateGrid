@@ -42,6 +42,7 @@ export function attachLive(server: HttpServer, app: Express, origin: string) {
       const id = new Types.ObjectId(event);
       const token = parseCookie(socket.handshake.headers.cookie ?? '')[sessionName];
       async function check() {
+        if (app.locals.starting) throw new Error('Unavailable');
         const actor = await authenticate(token);
         if (!gate) await ownedEvent(actor, id);
         else {

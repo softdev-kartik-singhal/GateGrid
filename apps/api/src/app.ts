@@ -52,7 +52,14 @@ export function createApp(config: Config, ready = databaseReady, mail?: Mailer) 
         if (err) next(new HttpError(404, 'NOT_FOUND'));
       }),
   );
-  app.use('/api/v1/health', healthRoutes(ready));
+  app.use(
+    '/api/v1/health',
+    healthRoutes(async () => !app.locals.starting && (await ready())),
+  );
+  app.use('/api/v1', (_req, _res, next) => {
+    if (app.locals.starting) throw new HttpError(503, 'DATABASE_UNAVAILABLE');
+    next();
+  });
   app.use(
     rateLimit({
       windowMs: 60000,

@@ -47,6 +47,16 @@ function App() {
       /* Theme stays in memory when storage is blocked. */
     }
   }, [dark]);
+  useEffect(() => {
+    if (!me.error || !me.error.message.startsWith('Database unavailable')) return;
+    const timer = setInterval(() => {
+      if (navigator.onLine)
+        void api('health/ready')
+          .then(() => cache.invalidateQueries())
+          .catch(() => {});
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [me.error]);
   const logout = useMutation({
     mutationFn: () => api('auth/logout', {}),
     onSuccess: () => {
@@ -111,7 +121,9 @@ function App() {
       </header>
       <main className="wrap" id="content" tabIndex={-1}>
         {(logout.error || me.error) && (
-          <p role="alert">Could not verify your session. Refresh to retry.</p>
+          <p role="alert">
+            {me.error?.message ?? 'Could not verify your session. Refresh to retry.'}
+          </p>
         )}
         <Routes>
           {(['forgot', 'reset', 'verify'] as const).map((mode) => (

@@ -75,6 +75,7 @@ const messages: Record<string, string> = {
   PROTECTED_ACCOUNT: 'Administrator accounts are protected.',
   STALE_ACCOUNT: 'This account has changed.',
   ACCOUNT_NOT_FOUND: 'No account matches that email.',
+  DATABASE_UNAVAILABLE: 'Database unavailable. GateGrid will retry automatically.',
   ACCOUNT_EXISTS: 'This email is registered. Sign in instead.',
   INVALID_CREDENTIALS: 'Check your email and password.',
   UNAUTHENTICATED: 'Please sign in again.',

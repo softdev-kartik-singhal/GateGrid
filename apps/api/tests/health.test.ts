@@ -7,6 +7,16 @@ import { testDatabase } from './database.js';
 const config = readHttpEnv({ NODE_ENV: 'test' });
 describe('foundation', () => {
   testDatabase();
+  it('keeps data routes closed until startup checks finish', async () => {
+    const app = createApp(config, async () => true);
+    app.locals.starting = true;
+    await request(app).get('/api/v1/health/live').expect(200);
+    await request(app).get('/api/v1/health/ready').expect(503);
+    await request(app).get('/api/v1/events').expect(503);
+    app.locals.starting = false;
+    await request(app).get('/api/v1/health/ready').expect(200);
+    await request(app).get('/api/v1/events').expect(200);
+  });
   it('answers liveness independently and marks a lost database unavailable', async () => {
     const app = createApp(config, async () => false);
     await request(app)
