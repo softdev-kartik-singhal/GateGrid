@@ -30,8 +30,12 @@ jobs:
       - run: npm run e2e -- --reporter=list,github
         env:
           GATEGRID_TEST_REDIS: '1'
+      - name: Rehearse replica outage and backup restoration
+        run: node --import tsx apps/api/scripts/recovery.ts
+        env:
+          GATEGRID_TEST_COMPOSE: '1'
       - if: always()
-        run: docker compose down
+        run: docker compose down --volumes
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 10
