@@ -41,6 +41,7 @@ const events = new Schema(
 );
 events.index({ owner: 1, key: 1 }, { unique: true });
 
+events.index({ 'checkouts.operator': 1 }, { sparse: true });
 events.index({ opensAt: 1, _id: 1 });
 const memberships = new Schema(
   {

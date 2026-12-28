@@ -19,10 +19,14 @@ async function start() {
           process.env.REDIS_URL ? redisConnection(process.env.REDIS_URL) : undefined,
         )
       : undefined;
-  const server = app.listen(config.PORT, '127.0.0.1');
+  const host =
+    config.NODE_ENV === 'production' && process.env.GATEGRID_CONTAINER === '1'
+      ? '0.0.0.0'
+      : '127.0.0.1';
+  const server = app.listen(config.PORT, host);
   const live = attachLive(server, app, config.APP_ORIGIN);
   await once(server, 'listening');
-  logger.info({ port: config.PORT }, 'GateGrid API listening on loopback');
+  logger.info({ port: config.PORT, host }, 'GateGrid API listening');
   let draining = false;
   function shutdown() {
     if (draining) return;

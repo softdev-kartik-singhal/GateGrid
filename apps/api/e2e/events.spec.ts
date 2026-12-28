@@ -335,3 +335,16 @@ test('offline scanner survives reload, rolls back failed persistence and blocks 
   expect(await counts()).toEqual([1, 1, 0]);
   expect((await Ticket.findById(ticket._id).orFail()).status).toBe('checked_in');
 });
+
+test('keyboard skip navigation and narrow screen layout', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(fixture.base);
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
+    360,
+  );
+});

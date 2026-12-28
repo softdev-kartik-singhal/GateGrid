@@ -1,0 +1,15 @@
+services:
+  gategrid:
+    build: .
+    image: gategrid:${RELEASE_TAG:-candidate}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
+      MONGODB_URI: ${MONGODB_URI:?Supply the Atlas secret}
+    ports:
+      - '127.0.0.1:4100:4100'
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+    stop_grace_period: 20s

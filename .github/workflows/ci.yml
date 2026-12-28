@@ -32,3 +32,31 @@ jobs:
           GATEGRID_TEST_REDIS: '1'
       - if: always()
         run: docker compose down
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gategrid:ci .
+      - name: Smoke test packaged API and web assets without credentials
+        run: |
+          docker run --rm --read-only --cap-drop ALL --network none gategrid:ci node --input-type=module -e "
+            import { createApp } from './apps/api/dist/app.js';
+            import { once } from 'node:events';
+            if (!process.getuid()) throw Error('Root user');
+            const server=createApp({NODE_ENV:'production',APP_ORIGIN:'https://example.test',PORT:4100},async()=>true).listen(4100,'127.0.0.1');
+            await once(server,'listening');
+            for(const path of ['/','/scanner','/admin','/sw.js','/api/v1/health/live']){
+              const response=await fetch('http://127.0.0.1:4100'+path);
+              if (!response.ok) throw Error(path);
+            }
+            server.close();
+          "
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: docker save gategrid:ci | gzip > gategrid.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: gategrid-${{ github.sha }}
+          path: gategrid.tar.gz
+          retention-days: 7

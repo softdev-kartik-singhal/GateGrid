@@ -57,6 +57,9 @@ function App() {
   });
   return (
     <>
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
       <header>
         <div className="wrap bar">
           <Link className="brand" to="/">
@@ -106,7 +109,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main className="wrap" id="content" tabIndex={-1}>
         {(logout.error || me.error) && (
           <p role="alert">Could not verify your session. Refresh to retry.</p>
         )}
