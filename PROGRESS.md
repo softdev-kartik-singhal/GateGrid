@@ -1,5 +1,11 @@
 # GateGrid progress
 
+## First-visit onboarding
+
+- Added Driver.js 1.14.0 for optional guided highlights. Explore, My tickets and Organise invite first-time visitors. Take tour is always available in the navigation. The walkthrough loads on request, skips absent controls, adapts to roles and honours reduced motion.
+- Local formatting, lint, strict types and build passed. Headless Chrome checks at 360 and 1280 pixels covered guest and simulated organiser/admin controls, dark mode, completion, Escape, replay and persistence. [CI on 76a204f](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/52365136087) passed including the mobile walkthrough with a populated event list and the release package smoke test.
+- The Mac still returned 503 for Atlas readiness. The tour works with available controls while listings are unavailable. The first-visit flag is browser-specific.
+
 ## Phases 8 and 9 · Portfolio release candidate
 
 - [Performance report](docs/verification/performance.md) records the baseline and paced runs, raw artifact links, timings, CPU and memory. Ten-client registration p95 measured 387.40 ms before and 62.82 ms after pacing. Median increased. No duplicate canonical admissions occurred across the six stages.

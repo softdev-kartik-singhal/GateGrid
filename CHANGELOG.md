@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an optional Driver.js walkthrough with a first-visit invitation, replay from navigation, keyboard controls, dark mode and reduced motion support.
+
 - Added controlled registration, scanning and sync measurements, bounded per-event pacing and a direct database race test.
 - Added keyboard skip navigation, visible focus, reduced motion and a narrow-screen browser check.
 - Added non-root Docker packaging, CI image verification, a database outage and restore drill, and release and portfolio guides.

@@ -14,6 +14,12 @@ Explore upcoming events, create an attendee account, reserve a seat and find the
 
 [Mobile preview](docs/screenshots/mobile.png) · [Browser flow and interview guide](docs/interviews/phase-2.md) · [Roadmap](ROADMAP.md)
 
+## Take the guided tour
+
+On your first visit to Explore, My tickets or Organise, select **Start tour**. Use **Next**, **Back** or the arrow keys to move between steps. Press **Escape** to leave. Dismissing the invitation or starting the tour hides the invitation in this browser. **Take tour** in the navigation always starts a fresh walkthrough of the available controls.
+
+Driver.js highlights visible controls for the current page and account. Open Explore for search, filters and booking tips. On My tickets, an active pass adds an entrance tip. The tour never books a seat or starts the camera. It uses a single local preference and does not send tour activity to Atlas.
+
 ## Try the waitlist
 
 Open a sold-out event while signed in and choose **Join waitlist**. Under **My tickets**, check your position or leave. A place in line reserves no seat. The list expires when registration closes.

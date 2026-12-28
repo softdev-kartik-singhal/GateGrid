@@ -163,3 +163,7 @@ The unique index on event, reporter and revision enforces one submission per lis
 ## Operator checkout lookup
 
 The sparse index on checkouts.operator supports lookup of exclusive gate holders for account moderation. The query still checks activation deadlines. Registration pacing is process-local and adds no durable lock fields. The unique event and attendee constraint and transactional capacity write remain authoritative.
+
+## Guided tour preference
+
+The browser stores gategrid.tour.v1 with the value seen when someone starts the walkthrough or dismisses the invitation. This flag is shared by accounts in that browser profile. If storage is blocked the current page keeps the preference in memory. It contains no user ID or scan data and does not affect permissions.
