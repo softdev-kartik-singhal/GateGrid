@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "benchmark": "GATEGRID_LOAD=1 vitest run apps/api/tests/performance.test.ts",
     "demo": "GATEGRID_SAVE_DEMO=1 vitest run apps/api/tests/demo.test.ts --reporter=verbose",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test",
     "web:watch": "npm run watch -w @gategrid/web",

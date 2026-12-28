@@ -1,0 +1,45 @@
+name: GateGrid performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      [
+        'apps/api/load/**',
+        'apps/api/tests/performance.test.ts',
+        '.github/workflows/performance.yml',
+      ]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait mongo
+      - run: docker pull grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+      - run: npm run benchmark -- --reporter=verbose --reporter=github-actions
+        env:
+          GATEGRID_TEST_COMPOSE: '1'
+      - name: Publish aggregate timings
+        if: always()
+        run: |
+          for file in benchmark-results/*.json; do
+            if [ -f "$file" ]; then
+              node -e 'const r=require("./"+process.argv[1]);console.log("::notice::"+JSON.stringify(r.summary))' "$file"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-latency
+          path: benchmark-results/*.json
+          if-no-files-found: error
+      - if: always()
+        run: docker compose down

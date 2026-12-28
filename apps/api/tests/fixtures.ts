@@ -34,7 +34,7 @@ export function apiFixture(mail?: Mailer) {
     const res = await post('/events', owner).send(eventFields(capacity)).expect(201);
     return '/events/' + String(res.body.data.eventId);
   }
-  return { client, post, create };
+  return { client, post, create, server };
 }
 
 export function eventFields(capacity = 3) {
