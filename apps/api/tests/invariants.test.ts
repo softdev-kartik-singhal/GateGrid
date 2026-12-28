@@ -1,3 +1,5 @@
+import { register } from '../src/features/registrations/service.js';
+import { pace } from '../src/features/registrations/pacing.js';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { it, describe, expect } from 'vitest';
@@ -22,6 +24,31 @@ async function rejectInserts(collection: string, work: () => Promise<void>) {
 
 describe('durable invariants', () => {
   const { post, create } = apiFixture();
+  it('preserves final-seat correctness across independent writers without HTTP pacing', async () => {
+    const owner = await account('organiser'),
+      visitor = await account();
+    const event = new mongoose.Types.ObjectId((await create(owner.cookie, 1)).split('/').pop()!);
+    const results = await Promise.allSettled(
+      [owner, visitor].map((user) =>
+        register(event, new mongoose.Types.ObjectId(user.id), randomUUID()),
+      ),
+    );
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')?.reason.code).toBe('SOLD_OUT');
+    expect(await Ticket.countDocuments({ event })).toBe(1);
+  });
+  it('bounds queued registrations and releases turns after failure', async () => {
+    const calls = Array.from({ length: 64 }, (_, i) =>
+      pace('test', async () => {
+        if (!i) throw Error('failed');
+        return i;
+      }),
+    );
+    const results = Promise.allSettled(calls);
+    await expect(pace('test', async () => 0)).rejects.toMatchObject({ status: 429 });
+    expect((await results).filter((r) => r.status === 'fulfilled')).toHaveLength(63);
+    expect(await pace('test', async () => 1)).toBe(1);
+  });
   it('returns the same event on a retry and rejects changed input', async () => {
     const owner = await account('organiser');
     const key = randomUUID();

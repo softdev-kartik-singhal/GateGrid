@@ -1,3 +1,4 @@
+import { pace } from '../registrations/pacing.js';
 import { submission, submitReport } from '../admin/reports.js';
 import { changeAccess } from './access.js';
 import { join, positions } from '../registrations/waitlist.js';
@@ -161,11 +162,9 @@ eventRoutes.put('/:event/volunteers', async (req, res) => {
 eventRoutes.post('/:event/registrations', async (req, res) => {
   const actor = await currentActor(req);
   empty.parse(req.body);
-  const result = await register(
-    objectId.parse(req.params.event),
-    actor.userId,
-    key.parse(req.get('Idempotency-Key')),
-  );
+  const id = objectId.parse(req.params.event);
+  const requestKey = key.parse(req.get('Idempotency-Key'));
+  const result = await pace(String(id), () => register(id, actor.userId, requestKey));
   res.status(result.replay ? 200 : 201).json({ data: result.data });
 });
 eventRoutes.post('/:event/scans', async (req, res) => {

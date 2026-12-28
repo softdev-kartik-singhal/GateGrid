@@ -6,6 +6,7 @@ on:
     paths:
       [
         'apps/api/load/**',
+        'apps/api/src/features/registrations/**',
         'apps/api/tests/performance.test.ts',
         '.github/workflows/performance.yml',
       ]
