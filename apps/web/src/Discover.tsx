@@ -85,7 +85,7 @@ export function Discover() {
       <Spotlight events={featured.data?.items.slice(0, 4) ?? []} />
       <div className="sectionHead">
         <h2>Explore events</h2>
-        <label className="search">
+        <label className="search" data-tour="search">
           <Search size={19} />
           <input
             aria-label="Search events"
@@ -97,7 +97,7 @@ export function Discover() {
           />
         </label>
       </div>
-      <div className="filters">
+      <div className="filters" data-tour="categories">
         {['', ...categories].map((c) => (
           <button
             key={c}
@@ -122,7 +122,7 @@ export function Discover() {
       ) : null}
       <div className="cards">
         {items.map((e) => (
-          <Link className="card" key={e._id} to={'/events/' + e._id}>
+          <Link className="card" data-tour="listing" key={e._id} to={'/events/' + e._id}>
             <Poster event={e} />
             <div className="cardInfo">
               <small>

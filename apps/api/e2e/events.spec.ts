@@ -348,3 +348,40 @@ test('keyboard skip navigation and narrow screen layout', async ({ page }) => {
     360,
   );
 });
+
+test('first visit tour supports keyboard, back, completion and replay on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(fixture.base);
+  await expect(page.locator('.card').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Start tour' }).click();
+  const title = page.locator('.driver-popover-title');
+  await expect(title).toHaveText('Explore events');
+  await page.locator('.driver-popover-next-btn').click();
+  await expect(title).toHaveText('Find an event');
+  await page.locator('.driver-popover-prev-btn').click();
+  await expect(title).toHaveText('Explore events');
+  for (const text of [
+    'Find an event',
+    'Choose a category',
+    'Reserve your place',
+    'Create your account',
+    'My tickets',
+    'You’re ready',
+  ]) {
+    await page.locator('.driver-popover-next-btn').click();
+    await expect(title).toHaveText(text);
+    await expect(page.locator('.driver-popover')).toBeInViewport({ ratio: 0.98 });
+  }
+  await page.locator('.driver-popover-next-btn').click();
+  await expect(title).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Take tour' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start tour' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take tour' }).click();
+  await expect(title).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(title).toHaveCount(0);
+});

@@ -1034,3 +1034,129 @@ summary {
     transition-duration: 0.01ms !important;
   }
 }
+
+.tourTrigger,
+.tourDismiss,
+.tourInvite {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tourTrigger {
+  color: var(--blue);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.tourTrigger svg {
+  width: 17px;
+}
+.tourInvite {
+  margin-bottom: 22px;
+  padding: 15px 18px;
+  gap: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--blue) 9%, var(--paper)),
+    var(--paper)
+  );
+}
+.tourInvite > svg {
+  color: var(--blue);
+  flex: none;
+}
+.tourInvite p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tourInvite .btn {
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 10px 16px;
+}
+.tourDismiss {
+  color: var(--muted);
+  padding: 8px;
+}
+.driver-popover.gategridTour {
+  --driver-popover-font-family: 'Inter Variable', sans-serif;
+  font-family: var(--driver-popover-font-family);
+  max-width: min(320px, calc(100vw - 28px));
+  min-width: min(270px, calc(100vw - 28px));
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 64px #050e303d;
+}
+.gategridTour .driver-popover-title {
+  padding-right: 16px;
+  line-height: 1.3;
+}
+.gategridTour .driver-popover-description {
+  line-height: 1.55;
+  margin-top: 9px;
+  color: var(--muted);
+}
+.gategridTour .driver-popover-progress-text,
+.gategridTour .driver-popover-close-btn {
+  color: var(--muted);
+}
+.gategridTour .driver-popover-footer button {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-shadow: none;
+  font-size: 14px;
+}
+.gategridTour .driver-popover-footer .driver-popover-next-btn {
+  background: #2256e9;
+  color: white;
+  border-color: #2256e9;
+}
+.gategridTour .driver-popover-footer button:disabled {
+  opacity: 0.5;
+}
+.gategridTour .driver-popover-arrow {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .bar {
+    gap: 16px;
+  }
+  .bar nav {
+    gap: 14px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 600px) {
+  .tourInvite {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 14px;
+  }
+  .tourInvite > svg {
+    display: none;
+  }
+  .tourInvite .btn {
+    grid-row: 2;
+    margin: 0;
+    width: fit-content;
+  }
+  .tourDismiss {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+  }
+  .tourTrigger {
+    font-size: 13px;
+  }
+}

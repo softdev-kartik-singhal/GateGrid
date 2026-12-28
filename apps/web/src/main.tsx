@@ -1,3 +1,5 @@
+import 'driver.js/dist/driver.css';
+import { useTour } from './Tour';
 import { useSync } from './sync';
 import { Scanner } from './Scanner';
 import { ScanLine } from 'lucide-react';
@@ -26,6 +28,7 @@ const Admin = lazy(() => import('./Admin'));
 const Organise = lazy(async () => ({ default: (await import('./Organise')).Organise }));
 function App() {
   const me = useMe();
+  const tour = useTour(me.data?.userId);
   const sync = useSync(me.data?.userId);
   const [dark, theme] = useState(() => {
     try {
@@ -98,6 +101,7 @@ function App() {
             )}
             {me.data?.role === 'organiser' && <NavLink to="/organise">Organise</NavLink>}
             {me.data?.admin && <NavLink to="/admin">Admin</NavLink>}
+            {tour.trigger}
           </nav>
           <div className="tools">
             <button aria-label="Switch theme" onClick={() => theme(!dark)}>
@@ -125,6 +129,7 @@ function App() {
             {me.error?.message ?? 'Could not verify your session. Refresh to retry.'}
           </p>
         )}
+        {tour.invitation}
         <Routes>
           {(['forgot', 'reset', 'verify'] as const).map((mode) => (
             <Route key={mode} path={'/' + mode} element={<Recovery key={mode} mode={mode} />} />
