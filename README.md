@@ -1,5 +1,7 @@
 # GateGrid
 
+[Interview guide](docs/GateGrid-Interview-Guide.md) · [Printable PDF](docs/GateGrid-Interview-Guide.pdf) · See page 19 for the revision sheet.
+
 **Seamless Entry. Even Offline.**
 
 An event ticketing and attendance project by Kartik Singhal, MITS Gwalior.

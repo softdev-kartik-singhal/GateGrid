@@ -1,5 +1,9 @@
 # GateGrid progress
 
+## Interview preparation
+
+Added a [build and interview guide](docs/GateGrid-Interview-Guide.md) covering milestones, code paths, performance evidence, demo rehearsal and interview questions.
+
 ## First-visit onboarding
 
 - Added Driver.js 1.14.0 for optional guided highlights. Explore, My tickets and Organise invite first-time visitors. Take tour is always available in the navigation. The walkthrough loads on request, skips absent controls, adapts to roles and honours reduced motion.

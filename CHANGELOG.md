@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a printable interview guide and revision sheet with source links and benchmark limitations.
+
 - Added an optional Driver.js walkthrough with a first-visit invitation, replay from navigation, keyboard controls, dark mode and reduced motion support.
 
 - Added controlled registration, scanning and sync measurements, bounded per-event pacing and a direct database race test.
