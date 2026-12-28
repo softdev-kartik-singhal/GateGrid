@@ -743,6 +743,7 @@ paths:
     post:
       operationId: reserve
       summary: Claim one seat for the current user
+      description: Each API process queues up to 64 requests per event including the current writer. Retry an overloaded request with the same idempotency key after backing off.
       parameters:
         - { $ref: '#/components/parameters/Write' }
         - { $ref: '#/components/parameters/Event' }
@@ -752,6 +753,7 @@ paths:
         '201': { $ref: '#/components/responses/Booking' }
         '200': { $ref: '#/components/responses/Booking' }
         '409': { $ref: '#/components/responses/Failure' }
+        '429': { $ref: '#/components/responses/Failure' }
         default: { $ref: '#/components/responses/Failure' }
   /events/{event}/scans:
     post:

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added controlled registration, scanning and sync measurements, bounded per-event pacing and a direct database race test.
+- Added keyboard skip navigation, visible focus, reduced motion and a narrow-screen browser check.
+- Added non-root Docker packaging, CI image verification, a database outage and restore drill, and release and portfolio guides.
+- Development serves the interface during initial Atlas outages and retries connection without a local database fallback.
+
 - Added event reports, independent review, dismissal, transactional cancellation and paginated review history.
 
 - Added exact-email account lookup, suspension and reactivation, gate warnings and administrator-attributed status history.

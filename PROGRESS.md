@@ -1,5 +1,12 @@
 # GateGrid progress
 
+## Phases 8 and 9 · Portfolio release candidate
+
+- [Performance report](docs/verification/performance.md) records the baseline and paced runs, raw artifact links, timings, CPU and memory. Ten-client registration p95 measured 387.40 ms before and 62.82 ms after pacing. Median increased. No duplicate canonical admissions occurred across the six stages.
+- [Application CI](https://github.com/softdev-kartik-singhal/GateGrid/actions/runs/52358511409) passed on a3b226a, including build, types, lint, backend and browser suites, direct writer race, keyboard navigation, narrow layout, disposable database outage and restore, non-root image build and smoke tests. See the [delivery decision](docs/decisions/0013-delivery.md), [runbook](docs/release.md) and [portfolio kit](docs/portfolio.md).
+- Local verification on the Mac found a TLS alert from all three Atlas hosts. Development keeps the interface available while retrying every 30 seconds. At last check the frontend returned 200, Chrome rendered the warning at 390 px without horizontal overflow, and readiness returned 503. No live database fallback, public deployment or paid resources were added.
+- Before live use, restore authorised Atlas connectivity and rotate previously exposed credentials. Verify on two physical phones over HTTPS, configure outbound mail, validate trusted proxy limits and rehearse an Atlas restore. No statement of production capacity or accessibility certification is implied.
+
 ## Phase 7 · Event reporting and moderation
 
 - Signed-in users can report visible published events once per revision. An independent verified administrator can dismiss a report or permanently cancel the event. Review history records decisions and reasons. See the [design](docs/decisions/0012-reports.md) and [interview exercises](docs/interviews/phase-7.md).

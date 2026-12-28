@@ -350,3 +350,19 @@ sequenceDiagram
   DB-->>API: Commit transaction or reject competing decision
   API-->>Reviewer: 204 on success or 409 on stale review
 ```
+
+## Delivery and verification
+
+```mermaid
+flowchart LR
+  Phones[Scanner and web clients] -->|HTTPS and WSS| Proxy[Host TLS proxy]
+  Proxy -->|Loopback port 4100| App[Non-root Express container]
+  App -->|TLS| Atlas[(MongoDB Atlas)]
+  CI[GitHub Actions] --> Tests[API and Chrome suites]
+  Tests --> Replica[(Disposable replica)]
+  Load[k6 on dedicated runner] --> Bench[Test API]
+  Bench --> Isolated[(Synthetic replica)]
+  CI --> Image[Smoke-tested Docker archive]
+```
+
+The production image serves the Vite build and API together. The development server can serve its shell while retrying initial Atlas connectivity. It gates data routes, readiness and socket handshakes until database setup completes. The production entry point waits for database setup before listening.

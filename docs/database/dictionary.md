@@ -159,3 +159,7 @@ AdminChange now also records suspend and reactivate with source admin, actor Obj
 EventReport stores event and reporter ObjectIds, the reported revision and name, category, details up to 500 characters and submitted time. Decision starts as pending. On dismissal or cancellation the same record stores reviewer ObjectId, reviewed time, reviewedRevision and a rationale up to 300 characters. No API edits a completed decision.
 
 The unique index on event, reporter and revision enforces one submission per listing version. Pending order uses decision, submitted and _id. History uses reviewed and _id descending. Both views return ten rows per page. New decisions can shift page boundaries.
+
+## Operator checkout lookup
+
+The sparse index on checkouts.operator supports lookup of exclusive gate holders for account moderation. The query still checks activation deadlines. Registration pacing is process-local and adds no durable lock fields. The unique event and attendee constraint and transactional capacity write remain authoritative.

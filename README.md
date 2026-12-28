@@ -2,11 +2,13 @@
 
 **Seamless Entry. Even Offline.**
 
-A staged event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
+An event ticketing and attendance project by Kartik Singhal, MITS Gwalior.
 
 At a crowded campus event, two volunteers can scan copies of the same ticket. The first milestone answers a concrete question. Can the server record both attempts, admit once and survive a lost reply?
 
-**Phase 7 in progress · Waitlists and automatic promotion.** Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
+**Portfolio release candidate.** [Measured performance](docs/verification/performance.md) · [Docker release and recovery](docs/release.md) · [Demo, résumé and interview kit](docs/portfolio.md)
+
+Explore upcoming events, create an attendee account, reserve a seat and find the ticket after signing back in. Organisers can publish events and see registration, remaining capacity and confirmed entry counts. Use fictional data for local rehearsals.
 
 ![GateGrid discovery with fictional events](docs/screenshots/desktop.png)
 
@@ -111,11 +113,19 @@ The server checks permissions and ticket validity again during upload. A closed 
 
 The scanner uses browser connectivity events. A slow or unreachable API while the browser reports online can leave a request unresolved. Hold entry and retry that request. Disconnected scanners cannot see one another's admissions or later cancellations. [Design choices](docs/decisions/0003-offline.md) · [Interview exercises](docs/interviews/phase-4.md)
 
+## Verification and delivery
+
+The [performance workflow](.github/workflows/performance.yml) runs only against synthetic data in CI. Each stage checks 120 registrations, 120 scan attempts and one 20-item sync. At ten clients registration p95 measured 387.40 ms before pacing and 62.82 ms afterward. Median latency increased. See the [raw artifact links and limitations](docs/verification/performance.md).
+
+The [CI workflow](.github/workflows/ci.yml) runs automated checks, a replica outage and restore drill, and an isolated Docker image smoke test. Successful main builds include a short-lived release archive. [Release instructions](docs/release.md) cover HTTPS, rollback and incident handling.
+
 ## Start the web application
+
+The development server keeps the web shell available during initial Atlas connection failures and retries every 30 seconds. Check [readiness](http://127.0.0.1:4100/api/v1/health/ready) before using any data feature. For TLS alerts check cluster availability and the current client network in [Atlas connection troubleshooting](https://www.mongodb.com/docs/atlas/troubleshoot-connection/). Keep TLS verification on. Never print the connection string.
 
 If Safari displays a blank tab after a server update, reload the page. Preserve site data while scans are pending. GateGrid omits the HTTPS upgrade directive only on non-production HTTP loopback origins. See [Helmet’s Safari guidance](https://helmet.js.org/#content-security-policy).
 
-Use Node 22.18+ in the 22.x line or Node 24. The running application uses MongoDB Atlas exclusively. Docker is only used for isolated tests. The browser and API still run on your machine.
+Use Node 22.18+ in the 22.x line or Node 24. The running application uses MongoDB Atlas exclusively. Docker supports isolated CI tests and optional release packaging. The browser and API still run on your machine.
 
 Create a private `.env` from `.env.example` if missing. Set `MONGODB_URI` to your Atlas SRV connection string with a database user and password. Allow the API host in Atlas network access. The API selects `gategrid` when the database name is omitted and rejects other database names, local addresses and disabled TLS. Never place the URI in frontend code, screenshots, commits or logs. Restart the server after credential changes.
 
